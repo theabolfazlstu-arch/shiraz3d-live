@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>شیرازِ بی‌مثال | تور سه‌بعدی تعاملی شهر راز و نارنج</title>
+  <meta name="description" content="سفر سه‌بعدی تعاملی در جزیره خیالی شیراز؛ بازدید از تخت جمشید، مسجد نصیرالملک، حافظیه، باغ ارم و ارگ کریمخان.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedScheme = localStorage.getItem('shiraz-color-scheme');
+      if (savedScheme === 'light' || savedScheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch {
+      /* Ignore storage restrictions */
+    }
+  </script>
+
+  <!-- Self-Hosted Fonts & Styles -->
+  <link rel="stylesheet" href="./styles/main.css">
+
+  <!-- Local Import Map for Three.js & GSAP (Zero CDN / Build Step Required) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/",
+        "gsap": "./vendor/gsap/index.js",
+        "gsap/ScrollTrigger": "./vendor/gsap/ScrollTrigger.js"
+      }
+    }
+  </script>
+</head>
+<body data-atmosphere="day" data-menu-open="true">
+  <a href="#landmark-carousel" class="skip-link visually-hidden">پرش به فهرست جاذبه‌های شیراز</a>
+
+  <!-- Intro Loading Veil -->
+  <div id="intro-veil" class="intro-veil" role="status" aria-live="polite">
+    <div class="intro-veil__card">
+      <div class="intro-veil__ornament" aria-hidden="true">❖</div>
+      <p class="intro-veil__poetic">خوشا شیراز</p>
+      <p class="intro-veil__slogan">شهرِ شعر، عطرِ بهار نارنج و شکوهِ تاریخ</p>
+      <p class="intro-veil__sub">در حال آماده‌سازی تور سه‌بعدی و زنده شهر راز...</p>
+      <div class="intro-veil__bar" aria-hidden="true">
+        <span id="intro-progress" class="intro-veil__fill"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Menu Screen (Shown after Intro Loading Veil) -->
+  <section
+    id="main-menu"
+    class="main-menu"
+    aria-label="منوی اصلی شیراز سه‌بعدی"
+    aria-modal="true"
+    role="dialog"
+  >
+    <div class="main-menu__backdrop-fx" aria-hidden="true">
+      <span class="menu-orb menu-orb--gold"></span>
+      <span class="menu-orb menu-orb--turquoise"></span>
+      <span class="menu-orb menu-orb--rose"></span>
+    </div>
+
+    <div id="main-menu-card" class="main-menu__card">
+      <span class="main-menu__sheen" aria-hidden="true"></span>
+
+      <!-- Primary Menu Panel -->
+      <div id="menu-panel-home" class="main-menu__panel">
+        <div class="menu-shamsa-3d" aria-hidden="true">
+          <span class="menu-shamsa-3d__ring menu-shamsa-3d__ring--outer"></span>
+          <span class="menu-shamsa-3d__ring menu-shamsa-3d__ring--inner"></span>
+          <span class="menu-shamsa-3d__core">❖</span>
+        </div>
+        <h2 class="main-menu__title">شیرازِ بی‌مثال</h2>
+        <p class="main-menu__subtitle">سفر سه‌بعدی و تعاملی در شهر شعر، نارنج و تاریخ</p>
+
+        <nav class="main-menu__actions" aria-label="گزینه‌های منوی اصلی">
+          <button type="button" id="btn-menu-enter" class="menu-btn menu-btn--primary">
+            <span class="menu-btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/>
+                <path d="M2 12l10 5 10-5"/>
+              </svg>
+            </span>
+            <span class="menu-btn__text">
+              <strong>سفر به شهرِ شیراز (ماکت سه‌بعدی)</strong>
+              <small>ورود به جزیره مینیاتوری و گشت‌وگذار آزاد در میان ۱۵ بنای تاریخی</small>
+            </span>
+          </button>
+
+          <button type="button" id="btn-menu-settings" class="menu-btn">
+            <span class="menu-btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <span class="menu-btn__text">
+              <strong>پیکربندی و جلوه‌ها</strong>
+              <small>تنظیم نور آسمان، فصل‌ها، کیفیت گرافیک، صدا و نرمی حرکت</small>
+            </span>
+          </button>
+
+          <button type="button" id="btn-menu-about" class="menu-btn">
+            <span class="menu-btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </span>
+            <span class="menu-btn__text">
+              <strong>درباره و توضیحات</strong>
+              <small>درباره جهان مینیاتوری شیراز، راهنمای کلیدها و مشخصات سازنده</small>
+            </span>
+          </button>
+
+          <button type="button" id="btn-menu-exit" class="menu-btn menu-btn--exit">
+            <span class="menu-btn__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </span>
+            <span class="menu-btn__text">
+              <strong>پایانِ سفر</strong>
+              <small>خروج و بستن نمایشگاه سه‌بعدی</small>
+            </span>
+          </button>
+        </nav>
+
+        <div class="main-menu__badge-bar" aria-hidden="true">
+          <span>✦ ۱۵ بنای شاخص</span>
+          <span>✦ ۴ فصل زنده</span>
+          <span>✦ نورپردازی پویا</span>
+        </div>
+      </div>
+
+      <!-- About Panel -->
+      <div id="menu-panel-about" class="main-menu__panel" hidden>
+        <div class="main-menu__subhead">
+          <h2 class="main-menu__subtitle-head">درباره و توضیحات</h2>
+        </div>
+        <p class="menu-about__lead">
+          این اثر یک جزیره مینیاتوری سه‌بعدی و تعاملی از شهر تاریخی شیراز است که ۱۵ بنای شاخص از جمله تخت جمشید، حرم شاهچراغ، حافظیه، سعدیه، مسجد نصیرالملک، مسجد و حمام وکیل، باغ ارم و ارگ کریمخان را با نورپردازی و سایه‌های واقعی در کنار هم نمایش می‌دهد.
+        </p>
+        <ul class="menu-about__list">
+          <li><strong>چهار فصل زنده:</strong> بهار نارنج، تابستان زرین، پاییز زرین و زمستان برفی با تغییر چشمگیر رنگ‌ها، پوشش گیاهی و آب‌وهوا.</li>
+          <li><strong>آیین‌ها و نوای شیراز:</strong> سفره هفت‌سین نوروز، شب شعر حافظیه، آتش‌بازی، سمفونی ایرانی و پیانوی شبانه.</li>
+          <li><strong>حرکت آزاد و قدم‌زدن:</strong> چرخش و زوم با ماوس، حرکت روان با `W A S D` یا کلیدهای جهت‌دار (`E / Space` بالا، `Q / C` پایین، `Shift` سرعت بیشتر).</li>
+        </ul>
+        <div class="menu-about__creator">
+          <span aria-hidden="true">❖</span>
+          <span>ساخته شده توسط <strong>Abl-Kh</strong></span>
+        </div>
+        <div class="main-menu__footer">
+          <button type="button" id="btn-about-back" class="card-nav-btn">
+            <span aria-hidden="true">→</span>
+            <span>بازگشت به منو</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Special Settings Panel -->
+      <div id="menu-panel-settings" class="main-menu__panel" hidden>
+        <div class="main-menu__subhead">
+          <h2 class="main-menu__subtitle-head">تنظیمات خاص</h2>
+        </div>
+
+        <div class="menu-settings__grid">
+          <label class="menu-setting-row" for="setting-time">
+            <span>زمان و آسمان اولیه</span>
+            <select id="setting-time" class="menu-select">
+              <option value="live">ساعت آنی واقعی (همگام با سیستم)</option>
+              <option value="day">بامداد بهاری (۰۸:۳۰)</option>
+              <option value="sunset">عصر طلایی (۱۷:۳۰)</option>
+              <option value="night">شب پرستاره (۲۱:۳۰)</option>
+            </select>
+          </label>
+
+          <label class="menu-setting-row" for="setting-season">
+            <span>فصل جزیره</span>
+            <select id="setting-season" class="menu-select">
+              <option value="spring">بهار نارنج</option>
+              <option value="summer">تابستانِ زرین</option>
+              <option value="autumn">پاییز زرین</option>
+              <option value="winter">زمستان برفی</option>
+            </select>
+          </label>
+
+          <label class="menu-setting-row" for="setting-quality">
+            <span>کیفیت گرافیک و سایه‌ها</span>
+            <select id="setting-quality" class="menu-select">
+              <option value="high">عالی و واقع‌گرایانه (سایه کامل)</option>
+              <option value="balanced">بهینه و روان (مناسب سیستم سبک/موبایل)</option>
+            </select>
+          </label>
+
+          <label class="menu-setting-row" for="setting-audio">
+            <span>نوای همراه هنگام ورود</span>
+            <select id="setting-audio" class="menu-select">
+              <option value="off">خاموش (بی‌صدا)</option>
+              <option value="symphony">سمفونی ایرانی</option>
+              <option value="piano">پیانوی شبانه</option>
+            </select>
+          </label>
+
+          <label class="menu-setting-check" for="setting-reduced-motion">
+            <input type="checkbox" id="setting-reduced-motion">
+            <span>کاهش حرکت و انیمیشن‌های شناور (حالت آرام)</span>
+          </label>
+        </div>
+
+        <div class="main-menu__footer">
+          <button type="button" id="btn-settings-back" class="card-nav-btn">
+            <span>ذخیره و بازگشت به منو</span>
+          </button>
+          <button type="button" id="btn-settings-apply-enter" class="card-nav-btn card-nav-btn--primary">
+            <span>ذخیره و دیدن ماکت</span>
+            <span aria-hidden="true">←</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Exit / Farewell Panel -->
+      <div id="menu-panel-exit" class="main-menu__panel" hidden>
+        <div class="main-menu__emblem" aria-hidden="true">❖</div>
+        <h2 class="main-menu__title">خدانگهدار</h2>
+        <p class="main-menu__subtitle">به امید دیدار دوباره در شهر شعر و بهار نارنج</p>
+        <p class="menu-about__lead menu-exit__note">
+          می‌توانید این پنجره یا زبانه مرورگر را ببندید؛ یا اگر تمایل دارید دوباره به منوی اصلی بازگردید.
+        </p>
+        <div class="main-menu__footer">
+          <button type="button" id="btn-exit-back" class="card-nav-btn card-nav-btn--primary">
+            <span>بازگشت به منوی اصلی</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full-Viewport 3D Experience Stage -->
+  <main id="scene-stage" class="scene-stage">
+    <canvas
+      id="shiraz-canvas"
+      class="shiraz-canvas"
+      aria-label="نمای سه‌بعدی تعاملی شهر شیراز و بناهای تاریخی آن. برای چرخش، کشیدن و بزرگ‌نمایی از ماوس یا لمس استفاده کنید و از نشانگرها یا نوار پایین بناها را انتخاب کنید."
+    ></canvas>
+
+    <!-- Projected 3D Landmark Hotspots Overlay -->
+    <div id="hotspot-layer" class="hotspot-layer" aria-label="نشانگرهای بناهای تاریخی روی نقشه سه‌بعدی"></div>
+
+    <!-- Scroll-Triggered Guided Tour Rail (Active in Guided Tour Mode) -->
+    <div id="tour-scroll-container" class="tour-scroll-container" hidden aria-label="مسیر اسکرول تور هدایت‌شده">
+      <div class="tour-scroll-track" id="tour-scroll-track"></div>
+    </div>
+  </main>
+
+  <!-- Minimalist Top Navigation HUD -->
+  <header class="hud-header" role="banner">
+    <div class="hud-top-row">
+      <div class="hud-brand">
+        <button type="button" id="btn-overview" class="brand-button" aria-label="بازگشت به نمای کلی شیراز" title="بازگشت به نمای کلی شیراز">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <path d="M18 3L22.5 11.5L32 13L25 19.5L26.8 29L18 24.4L9.2 29L11 19.5L4 13L13.5 11.5L18 3Z" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.16"/>
+              <circle cx="18" cy="17.5" r="4" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <h1 class="brand-title">شیرازِ بی‌مثال</h1>
+            <span class="brand-subtitle">جهانِ مینیاتوری شهر راز</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="hud-actions" role="toolbar" aria-label="ابزارهای کنترل صحنه">
+        <!-- Fal-e Hafez Button -->
+        <button
+          type="button"
+          id="btn-fal"
+          class="hud-pill"
+          title="نیت و گرفتن فال از دیوان حافظ شیرازی"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+          </span>
+          <span class="hud-pill__label">فال حافظ</span>
+        </button>
+
+        <!-- Season Cycle Toggle -->
+        <button
+          type="button"
+          id="btn-season"
+          class="hud-pill"
+          title="تغییر فصل شیراز بین بهار نارنج، تابستانِ زرین، پاییز زرین و زمستان برفی"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22c4-4 6-8 6-12a6 6 0 1 0-12 0c0 4 2 8 6 12z"/>
+              <path d="M12 10v12"/>
+            </svg>
+          </span>
+          <span id="season-label" class="hud-pill__label">فصل: بهار</span>
+        </button>
+
+        <!-- Spring Rain Toggle -->
+        <button
+          type="button"
+          id="btn-rain"
+          class="hud-pill"
+          aria-pressed="false"
+          title="باران بهاری شیراز با صدای آرامش‌بخش باران"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+            </svg>
+          </span>
+          <span class="hud-pill__label">باران</span>
+        </button>
+
+        <!-- Celebration & Fireworks Toggle -->
+        <button
+          type="button"
+          id="btn-celebration"
+          class="hud-pill"
+          aria-pressed="false"
+          title="چراغانی بناها و آتش‌بازی بر فراز تخت جمشید، حافظیه، میدان مرکزی و شاهچراغ"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+          </span>
+          <span class="hud-pill__label">جشن و آتش‌بازی</span>
+        </button>
+
+        <!-- Shiraz Cultural Event Mode (Nowruz Haft-Sin & Hafezieh Poetry Night) -->
+        <button
+          type="button"
+          id="btn-event-mode"
+          class="hud-pill"
+          aria-pressed="false"
+          title="مناسبت‌های شیراز: سفره هفت‌سین نوروز یا شب شعر و شمع‌آرایی حافظیه"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 4.2 4.6.6-3.4 3.2.9 4.5L12 13.3 8 15.5l.9-4.5L5.5 7.8l4.6-.6L12 3z"/>
+            </svg>
+          </span>
+          <span id="event-mode-label" class="hud-pill__label">آیین: عادی</span>
+        </button>
+
+        <!-- First-Person WASD Walk Toggle -->
+        <button
+          type="button"
+          id="btn-walk"
+          class="hud-pill"
+          aria-pressed="false"
+          title="قدم‌زدن در سطح جزیره با W A S D، جهت‌ها یا کلیک روی زمین (E/Space بالا، Q/C پایین، Shift دویدن)"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="2"/>
+              <path d="M9 21l2-6 3 2 2 4"/>
+              <path d="M10 9l2 4 3-1"/>
+            </svg>
+          </span>
+          <span id="walk-label" class="hud-pill__label">قدم‌زدن</span>
+        </button>
+
+        <!-- Guided Tour Toggle -->
+        <button
+          type="button"
+          id="btn-tour-mode"
+          class="hud-pill"
+          aria-pressed="false"
+          title="تغییر بین گردش آزاد و تور اسکرولی"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" fill-opacity="0.25"/>
+            </svg>
+          </span>
+          <span id="tour-mode-label" class="hud-pill__label">تور هدایت‌شده</span>
+        </button>
+
+        <!-- Day / Night Atmosphere Toggle -->
+        <button
+          type="button"
+          id="btn-atmosphere"
+          class="hud-pill hud-pill--atmosphere"
+          aria-pressed="false"
+          title="تغییر نورپردازی بین بامداد بهاری و شب پرستاره"
+        >
+          <span class="hud-pill__icon icon-sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+          </span>
+          <span class="hud-pill__icon icon-moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span id="atmosphere-label" class="hud-pill__label">بامدادِ بهاری</span>
+        </button>
+
+        <!-- Persian Audio Track Selector (Symphony & Piano Nocturne) -->
+        <button
+          type="button"
+          id="btn-sound"
+          class="hud-pill"
+          aria-pressed="false"
+          title="تغییر نوای شیراز: سمفونی ایرانی یا پیانوی شبانه"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg id="sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+            <svg id="sound-icon-on" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+          </span>
+          <span id="sound-label" class="hud-pill__label">نوای شیراز</span>
+        </button>
+
+        <!-- Return to Main Menu -->
+        <button
+          type="button"
+          id="btn-main-menu"
+          class="hud-pill"
+          title="بازگشت به منوی اصلی و تنظیمات خاص"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </span>
+          <span class="hud-pill__label">منو</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Sun Time-of-Day Slider + Floating Hint -->
+    <div class="top-sub-hud">
+      <div class="time-pill">
+        <button
+          type="button"
+          id="btn-live-time"
+          class="time-pill__live"
+          aria-pressed="true"
+          title="همگام‌سازی خودکار ساعت و آب‌وهوای شیراز با زمان واقعی"
+        >
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>آنی</span>
+        </button>
+        <label for="sun-slider" class="time-pill__label">ساعت آسمان</label>
+        <input
+          id="sun-slider"
+          class="time-pill__slider"
+          type="range"
+          min="0"
+          max="23.95"
+          step="0.05"
+          value="8.5"
+          aria-label="تغییر ساعت خورشید و شب در آسمان شیراز"
+        >
+      </div>
+
+      <aside id="interaction-hint" class="interaction-hint" aria-live="polite">
+        <span class="interaction-hint__dot" aria-hidden="true"></span>
+        <span id="hint-text">چپ‌کلیک: چرخش • راست‌کلیک: جابجایی • اسکرول: زوم • حرکت آزاد: W A S D / جهت‌ها • E/Space بالا، Q/C پایین، Shift سرعت بیشتر</span>
+      </aside>
+    </div>
+  </header>
+
+  <!-- Floating Corner Live Clock & Dynamic Weather Widget -->
+  <aside id="corner-clock" class="corner-clock" aria-label="ساعت و وضعیت آب‌وهوای شیراز">
+    <output id="sun-time-readout" class="corner-clock__time" for="sun-slider">۰۸:۳۰:۰۰ بامداد</output>
+    <span id="weather-status-badge" class="corner-clock__weather" aria-live="polite">🍃 نسیم دل‌انگیز</span>
+  </aside>
+
+  <!-- Glassmorphism Landmark Info Card (Non-modal dialog) -->
+  <dialog id="landmark-dialog" class="info-card" aria-labelledby="card-title">
+    <div class="info-card__chrome">
+      <div class="info-card__header">
+        <div class="info-card__meta">
+          <span id="card-era" class="info-card__badge">دوره تاریخی</span>
+          <span id="card-order" class="info-card__step">۱ از ۵</span>
+        </div>
+        <button type="button" id="btn-close-card" class="icon-close-btn" aria-label="بستن پنجره معرفی بنا">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Real Landmark Photograph (with crisp SVG architectural fallback) -->
+      <figure class="info-card__media">
+        <div id="card-artwork" class="info-card__artwork" aria-hidden="true" hidden></div>
+        <img id="card-photo" class="info-card__photo" alt="" loading="lazy" decoding="async">
+        <figcaption id="card-caption" class="info-card__caption"></figcaption>
+      </figure>
+
+      <div class="info-card__body">
+        <h2 id="card-title" class="info-card__title"></h2>
+        <p id="card-subtitle" class="info-card__subtitle"></p>
+        <blockquote id="card-quote" class="info-card__quote" hidden></blockquote>
+        <p id="card-description" class="info-card__description"></p>
+        <button type="button" id="btn-card-fal" class="card-fal-btn" hidden>
+          <span>❖</span>
+          <span>نیت و تفأل به دیوان حافظ</span>
+        </button>
+
+        <dl class="info-card__facts">
+          <div class="fact-item">
+            <dt>ساعات بازدید</dt>
+            <dd id="card-hours"></dd>
+          </div>
+          <div class="fact-item">
+            <dt>بهترین زمان نورپردازی</dt>
+            <dd id="card-best-time"></dd>
+          </div>
+          <div class="fact-item">
+            <dt>شاخصه معماری</dt>
+            <dd id="card-feature"></dd>
+          </div>
+        </dl>
+      </div>
+
+      <footer class="info-card__footer">
+        <button type="button" id="btn-card-prev" class="card-nav-btn">
+          <span aria-hidden="true">→</span>
+          <span>بنای قبلی</span>
+        </button>
+        <button type="button" id="btn-exit-info" class="card-nav-btn card-nav-btn--exit">
+          <span>خروج از توضیحات</span>
+        </button>
+        <button type="button" id="btn-card-next" class="card-nav-btn card-nav-btn--primary">
+          <span>بنای بعدی</span>
+          <span aria-hidden="true">←</span>
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Bottom Landmark Selector Carousel -->
+  <section
+    id="landmark-carousel"
+    class="landmark-carousel"
+    aria-roledescription="carousel"
+    aria-label="انتخاب جاذبه‌های تاریخی شیراز"
+  >
+    <div class="carousel-controls">
+      <button type="button" class="carousel-arrow" data-direction="previous" aria-label="جاذبه قبلی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+      <button type="button" class="carousel-arrow" data-direction="next" aria-label="جاذبه بعدی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="carousel-track" class="carousel-track" tabindex="0" role="group" aria-label="کارت‌های جاذبه‌های شیراز">
+      <!-- Populated cleanly from landmarks.js -->
+    </div>
+
+    <p id="carousel-status" class="visually-hidden" role="status" aria-live="polite"></p>
+    <nav id="carousel-markers" class="carousel-markers" aria-label="نشانگرهای سریع جاذبه‌ها"></nav>
+  </section>
+
+  <!-- Fal-e Hafez Interactive Dialog -->
+  <dialog id="fal-dialog" class="fal-dialog" closedby="any" aria-labelledby="fal-title">
+    <div class="fal-dialog__chrome">
+      <div class="fal-dialog__head">
+        <span id="fal-ghazal-num" class="info-card__badge">دیوان حافظ شیرازی</span>
+        <button type="button" id="btn-close-fal" class="icon-close-btn" aria-label="بستن پنجره فال حافظ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <h1 id="fal-title" class="fal-dialog__title">نیت کنید و فالِ لسان‌الغیب بخوانید</h1>
+
+      <!-- Stage 1: Intention Before Revealing the Poem -->
+      <div id="fal-stage-intent" class="fal-intent">
+        <div class="fal-intent__emblem" aria-hidden="true">❖</div>
+        <p class="fal-intent__prompt">
+          لحظه‌ای درنگ کنید، چشم‌ها را ببندید و آرزوی خود را در دل نیت کنید؛ سپس برای گشودن فال روی دکمه زیر بزنید.
+        </p>
+        <button type="button" id="btn-commit-intent" class="card-nav-btn card-nav-btn--primary fal-intent__cta" autofocus>
+          <span>نیت کردم و گشودن فال</span>
+          <span aria-hidden="true">❖</span>
+        </button>
+      </div>
+
+      <!-- Stage 2: Drawn Ghazal & Interpretation -->
+      <div id="fal-stage-result" class="fal-result" hidden>
+        <blockquote id="fal-couplet" class="fal-dialog__couplet"></blockquote>
+        <p id="fal-interpretation" class="fal-dialog__interp"></p>
+        <div class="fal-dialog__actions">
+          <button type="button" id="btn-reset-intent" class="card-nav-btn">
+            <span>نیت جدید</span>
+          </button>
+          <button type="button" id="btn-draw-fal" class="card-nav-btn card-nav-btn--primary">
+            <span>تفأل دوباره</span>
+            <span aria-hidden="true">❖</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Polite Live Region for 3D Camera & Tour Status -->
+  <p id="scene-announcer" class="visually-hidden" role="status" aria-live="polite"></p>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
