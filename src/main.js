@@ -34,7 +34,19 @@ import { createCameraController } from './scene/cameraController.js';
 import { PersianAmbience } from './audio/persianAmbience.js';
 import { createHudController } from './ui/hud.js';
 
-function initShirazExperience() {
+function yieldToPaint() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      window.setTimeout(resolve, 0);
+    });
+  });
+}
+
+async function initShirazExperience({
+  initialQuality = 'high',
+  initialMenuPanel = 'home',
+  skipMenu = false,
+} = {}) {
   const canvas = document.getElementById('shiraz-canvas');
   const stage = document.getElementById('scene-stage');
   const tourScrollContainer = document.getElementById('tour-scroll-container');
@@ -47,7 +59,8 @@ function initShirazExperience() {
     }
   };
 
-  setProgress(30);
+  setProgress(16);
+  await yieldToPaint();
 
   // 1. Scene, Camera & Renderer
   const scene = new THREE.Scene();
@@ -60,7 +73,7 @@ function initShirazExperience() {
   );
   camera.position.set(...OVERVIEW_VIEW.cameraPos);
 
-  let graphicsQuality = 'high'; // 'high' | 'balanced'
+  let graphicsQuality = initialQuality === 'balanced' ? 'balanced' : 'high';
   let customReducedMotion = false;
 
   function computePixelRatio() {
@@ -77,7 +90,7 @@ function initShirazExperience() {
   });
   renderer.setPixelRatio(computePixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = graphicsQuality === 'high';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -89,13 +102,15 @@ function initShirazExperience() {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.65;
+    pmrem.dispose();
   } catch (err) {
     console.warn('PMREM environment skipped:', err);
   }
 
-  setProgress(52);
+  setProgress(32);
+  await yieldToPaint();
 
-  // 2. Procedural 1K/2K Textures & Bump Relief Maps
+  // 2. Procedural 1K/2K Textures & Bump Relief Maps (chunked across frames to prevent click freeze)
   const textures = {
     carpet: createPersianCarpetTexture(),
     brick: createZandBrickTexture(),
@@ -108,6 +123,12 @@ function initShirazExperience() {
     blossomPetal: createBlossomPetalTexture(),
     glowSprite: createGlowSpriteTexture(),
     meadow: createMeadowTexture(),
+  };
+
+  setProgress(44);
+  await yieldToPaint();
+
+  Object.assign(textures, {
     meadowBump: createMeadowBumpTexture(),
     shamsaPlaza: createShamsaPlazaTexture(),
     riverWater: createRiverWaterTexture(),
@@ -119,12 +140,13 @@ function initShirazExperience() {
     stuccoPlaster: createStuccoPlasterTexture(),
     roofTile: createTerracottaRoofTexture(),
     qajarBrick: createQajarMosaicBrickTexture(),
-  };
+  });
   applyMaxAnisotropy(textures, renderer.capabilities.getMaxAnisotropy());
 
-  setProgress(70);
+  setProgress(58);
+  await yieldToPaint();
 
-  // 3. Build Shiraz Floating Island & Five Landmarks
+  // 3. Build Shiraz Floating Island & Landmarks (chunked across frames)
   const nightGlowTargets = [];
   const nightSpotlights = [];
 
@@ -137,8 +159,12 @@ function initShirazExperience() {
     fountainCrown,
     riverFloats,
     riverWaterTex,
+    waterRipples: islandWaterRipples,
   } = buildShirazIsland(textures, nightGlowTargets);
   scene.add(islandGroup);
+
+  setProgress(70);
+  await yieldToPaint();
 
   const {
     container: landmarksGroup,
@@ -147,6 +173,14 @@ function initShirazExperience() {
     animatedRefs,
   } = buildAllLandmarks(textures, nightGlowTargets, nightSpotlights);
   scene.add(landmarksGroup);
+  const allWaterRipples = [...(islandWaterRipples || []), ...(animatedRefs.waterRipples || [])];
+  const gardenWorldPoints = LANDMARKS.filter((l) => l.category === 'garden').map((l) => ({
+    x: l.position[0],
+    z: l.position[2],
+  }));
+
+  setProgress(82);
+  await yieldToPaint();
 
   const livingWorld = buildLivingWorld(textures);
   scene.add(livingWorld.group);
@@ -154,7 +188,8 @@ function initShirazExperience() {
   const weatherAndFest = createWeatherAndFestSystem(scene, textures, nightGlowTargets);
   scene.add(weatherAndFest.group);
 
-  setProgress(86);
+  setProgress(90);
+  await yieldToPaint();
 
   // 4. Atmosphere (Spring Morning vs. Starry Night, Seasons & Sun Slider) & Audio
   const atmosphere = createAtmosphereSystem(
@@ -213,7 +248,106 @@ function initShirazExperience() {
   cameraController.controls.autoRotate = true;
   cameraController.controls.autoRotateSpeed = document.body.dataset.menuOpen === 'true' ? 0.68 : 0.42;
 
+  let autoTourActive = false;
+  let autoTourPaused = false;
+  let autoTourIndex = 0;
+  let autoTourTimer = 0;
+
+  function stopAutoTour() {
+    if (!autoTourActive) return;
+    autoTourActive = false;
+    autoTourPaused = false;
+    window.clearTimeout(autoTourTimer);
+    hud?.syncAutoTourUI({ active: false });
+  }
+
+  function scheduleNextAutoTourStep() {
+    window.clearTimeout(autoTourTimer);
+    if (!autoTourActive || autoTourPaused) return;
+    autoTourTimer = window.setTimeout(() => {
+      if (!autoTourActive || autoTourPaused) return;
+      stepAutoTour(1);
+    }, 6400);
+  }
+
+  function goToAutoTourIndex(idx) {
+    autoTourIndex = ((idx % LANDMARKS.length) + LANDMARKS.length) % LANDMARKS.length;
+    const lm = LANDMARKS[autoTourIndex];
+    if (!lm) return;
+    cameraController.controls.autoRotate = false;
+    cameraController.flyToView(lm, { duration: 2.2 });
+    hud?.syncInteractionModeUI({ walk: false, tour: false });
+    hud?.setActiveStop(lm.id, { openCard: false });
+    hud?.syncAutoTourUI({
+      active: true,
+      paused: autoTourPaused,
+      landmark: lm,
+      stepIndex: autoTourIndex,
+      total: LANDMARKS.length,
+    });
+    scheduleNextAutoTourStep();
+  }
+
+  function startAutoTour() {
+    if (cameraController.isTourMode()) {
+      cameraController.setTourMode(false);
+    }
+    if (cameraController.isWalkMode()) {
+      cameraController.setWalkMode(false);
+    }
+    hud?.closeInfoCard();
+    autoTourActive = true;
+    autoTourPaused = false;
+    goToAutoTourIndex(0);
+  }
+
+  function stepAutoTour(delta) {
+    if (!autoTourActive) return;
+    goToAutoTourIndex(autoTourIndex + delta);
+  }
+
+  function toggleAutoTourPause() {
+    if (!autoTourActive) return;
+    autoTourPaused = !autoTourPaused;
+    if (autoTourPaused) {
+      window.clearTimeout(autoTourTimer);
+    } else {
+      scheduleNextAutoTourStep();
+    }
+    hud?.syncAutoTourUI({
+      active: true,
+      paused: autoTourPaused,
+      landmark: LANDMARKS[autoTourIndex],
+      stepIndex: autoTourIndex,
+      total: LANDMARKS.length,
+    });
+  }
+
+  function buildShareUrl(stopId) {
+    const url = new URL(window.location.href);
+    if (stopId && stopId !== OVERVIEW_VIEW.id) {
+      url.searchParams.set('landmark', stopId);
+    } else {
+      url.searchParams.delete('landmark');
+    }
+    url.searchParams.set('season', seasonOrder[seasonIdx]?.key || 'spring');
+    url.searchParams.set('time', isLiveTime ? 'live' : atmosphere.getHour().toFixed(2));
+    return url.toString();
+  }
+
+  function capturePngSnapshot(stopId) {
+    renderer.render(scene, camera);
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = `shiraz-3d-${stopId || 'shiraz'}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
   function selectLandmark(landmarkId) {
+    stopAutoTour();
     const landmark = LANDMARKS.find((l) => l.id === landmarkId);
     if (!landmark) return;
 
@@ -228,6 +362,7 @@ function initShirazExperience() {
   }
 
   function selectOverview() {
+    stopAutoTour();
     cameraController.controls.autoRotate = true;
     if (cameraController.isTourMode()) {
       cameraController.scrollTourToStop(OVERVIEW_VIEW.id);
@@ -353,14 +488,30 @@ function initShirazExperience() {
       weatherAndFest.setEventMode(next.key);
       return next;
     },
-    onToggleWalkMode: () => cameraController.setWalkMode(!cameraController.isWalkMode()),
+    onToggleWalkMode: () => {
+      stopAutoTour();
+      return cameraController.setWalkMode(!cameraController.isWalkMode());
+    },
     onToggleSound: () => audio.cycleMode(),
     onToggleTourMode: () => {
+      stopAutoTour();
       const next = !cameraController.isTourMode();
       cameraController.setTourMode(next);
       return next;
     },
-    onOpenMainMenu: () => openMainMenu('home'),
+    onToggleAutoTour: () => {
+      if (autoTourActive) stopAutoTour();
+      else startAutoTour();
+    },
+    onStepAutoTour: stepAutoTour,
+    onToggleAutoTourPause: toggleAutoTourPause,
+    onCapturePhoto: capturePngSnapshot,
+    onBuildShareUrl: buildShareUrl,
+    onTouchMove: (mx, my, elev) => cameraController.setTouchMoveInput(mx, my, elev),
+    onOpenMainMenu: () => {
+      stopAutoTour();
+      openMainMenu('home');
+    },
   });
 
   // Main Menu & Special Settings Controller
@@ -382,11 +533,20 @@ function initShirazExperience() {
   // Interactive 3D Pointer Tilt & Specular Spotlight for the Main Menu Card
   const menuTiltTarget = { rx: 0, ry: 0, mx: 50, my: 35 };
   const menuTiltCurrent = { rx: 0, ry: 0, mx: 50, my: 35 };
+  const menuTiltApplied = { rx: 99, ry: 99, mx: -1, my: -1 };
   const menuReducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   if (mainMenuEl && mainMenuCardEl) {
     mainMenuEl.addEventListener('pointermove', (e) => {
-      if (menuReducedQuery.matches || customReducedMotion || document.body.dataset.menuOpen !== 'true') return;
+      if (
+        e.pointerType === 'touch' ||
+        menuReducedQuery.matches ||
+        customReducedMotion ||
+        document.body.dataset.menuOpen !== 'true' ||
+        document.body.dataset.introActive === 'true'
+      ) {
+        return;
+      }
       const w = window.innerWidth || 1;
       const h = window.innerHeight || 1;
       const nx = (e.clientX / w - 0.5) * 2;
@@ -523,12 +683,27 @@ function initShirazExperience() {
     closeMainMenu();
   });
   document.getElementById('btn-menu-exit')?.addEventListener('click', () => {
-    showMenuPanel('exit');
+    stopLoop();
+    try {
+      audio?.setMode?.('off');
+    } catch {
+      /* Ignore audio cleanup failure during exit */
+    }
+    try {
+      renderer?.dispose?.();
+    } catch {
+      /* Ignore WebGL cleanup failure during exit */
+    }
     try {
       window.close();
     } catch {
-      /* Browser may keep non-script-opened tabs open; farewell screen handles exit cleanly */
+      /* Browser may keep non-script-opened tabs open */
     }
+    window.setTimeout(() => {
+      if (!window.closed) {
+        window.location.replace('about:blank');
+      }
+    }, 40);
   });
   document.getElementById('btn-exit-back')?.addEventListener('click', () => showMenuPanel('home'));
 
@@ -538,8 +713,46 @@ function initShirazExperience() {
     }
   });
 
-  // Start immediately synchronized with the user's real-time local clock & time-based weather
+  // Start immediately synchronized with the user's real-time local clock & time-based weather,
+  // or apply shared URL Deep-Link parameters (?landmark=...&season=...&time=...)
   syncToLiveClock();
+
+  const initialParams = new URLSearchParams(window.location.search);
+  const paramSeason = initialParams.get('season');
+  if (paramSeason) {
+    const sIdx = seasonOrder.findIndex((s) => s.key === paramSeason);
+    if (sIdx !== -1) {
+      seasonIdx = sIdx;
+      const nextSeason = seasonOrder[seasonIdx];
+      atmosphere.setSeason(nextSeason.key);
+      const sState = applyTimeAndWeather(atmosphere.getHour());
+      hud.syncSeasonUI({ ...nextSeason, weather: sState.weather, effectiveRain: sState.effectiveRain });
+    }
+  }
+  const paramTime = initialParams.get('time');
+  if (paramTime && paramTime !== 'live') {
+    const presetHours = { day: 8.5, sunset: 17.5, night: 21.5 };
+    const parsedHour = paramTime in presetHours ? presetHours[paramTime] : Number.parseFloat(paramTime);
+    if (Number.isFinite(parsedHour)) {
+      isLiveTime = false;
+      atmosphere.cancelAtmosphereTransition();
+      const tState = applyTimeAndWeather(parsedHour);
+      hud.syncLiveToggleUI(false);
+      hud.syncAtmosphereUI(tState.nightFactor >= 0.5, tState.hour, tState.weather, tState.effectiveRain);
+    }
+  }
+  const paramLandmark = initialParams.get('landmark');
+  if (paramLandmark && LANDMARKS.some((l) => l.id === paramLandmark)) {
+    closeMainMenu();
+    selectLandmark(paramLandmark);
+  } else if (skipMenu) {
+    closeMainMenu();
+  } else if (initialMenuPanel && initialMenuPanel !== 'home') {
+    if (initialMenuPanel === 'settings') {
+      syncSettingsInputsFromState();
+    }
+    showMenuPanel(initialMenuPanel);
+  }
 
   // 7. 3D Raycaster Interaction on Floating Crystal Pins
   const raycaster = new THREE.Raycaster();
@@ -592,6 +805,7 @@ function initShirazExperience() {
 
   let lastClockSecond = -1;
   let lastShadowHour = -99;
+  let lastSpatialUpdate = -1;
 
   function renderLoop() {
     if (isPaused) return;
@@ -655,6 +869,15 @@ function initShirazExperience() {
       fountainCrown.position.y = 1.68 + Math.sin(elapsed * 4.5) * 0.1 * motionFactor;
     }
 
+    // Expanding concentric ripples on Shamsa Plaza, Zagros Spring & Garden Pools
+    for (let i = 0; i < allWaterRipples.length; i++) {
+      const ring = allWaterRipples[i];
+      const cycle = ((elapsed * 0.42 * motionFactor + (ring.userData.phase || 0)) % 1 + 1) % 1;
+      const scale = 0.52 + cycle * 0.78;
+      ring.scale.setScalar(scale);
+      ring.material.opacity = Math.sin(cycle * Math.PI) * (ring.userData.baseOpacity || 0.5);
+    }
+
     // Persepolis ceremonial brazier flames flicker
     animatedRefs.persepolisFlames.forEach((flame) => {
       const f = 0.88 + Math.sin(elapsed * 9.5 + flame.userData.phase) * 0.16;
@@ -691,7 +914,12 @@ function initShirazExperience() {
       animatedRefs.eramFountain.scale.set(1, fScale, 1);
     }
 
-    if (mainMenuEl && document.body.dataset.menuOpen === 'true') {
+    if (
+      mainMenuEl &&
+      document.body.dataset.menuOpen === 'true' &&
+      document.body.dataset.introActive !== 'true' &&
+      window.innerWidth > 720
+    ) {
       const noMotion = reducedMotionQuery.matches || customReducedMotion;
       const tRate = Math.min(1, delta * 9.5);
       const targetRx = noMotion ? 0 : menuTiltTarget.rx;
@@ -700,17 +928,51 @@ function initShirazExperience() {
       menuTiltCurrent.ry += (targetRy - menuTiltCurrent.ry) * tRate;
       menuTiltCurrent.mx += (menuTiltTarget.mx - menuTiltCurrent.mx) * tRate;
       menuTiltCurrent.my += (menuTiltTarget.my - menuTiltCurrent.my) * tRate;
-      mainMenuEl.style.setProperty('--tilt-x', `${menuTiltCurrent.rx.toFixed(2)}deg`);
-      mainMenuEl.style.setProperty('--tilt-y', `${menuTiltCurrent.ry.toFixed(2)}deg`);
-      mainMenuEl.style.setProperty('--mx', `${menuTiltCurrent.mx.toFixed(1)}%`);
-      mainMenuEl.style.setProperty('--my', `${menuTiltCurrent.my.toFixed(1)}%`);
+      if (
+        Math.abs(menuTiltCurrent.rx - menuTiltApplied.rx) > 0.02 ||
+        Math.abs(menuTiltCurrent.ry - menuTiltApplied.ry) > 0.02 ||
+        Math.abs(menuTiltCurrent.mx - menuTiltApplied.mx) > 0.1 ||
+        Math.abs(menuTiltCurrent.my - menuTiltApplied.my) > 0.1
+      ) {
+        menuTiltApplied.rx = menuTiltCurrent.rx;
+        menuTiltApplied.ry = menuTiltCurrent.ry;
+        menuTiltApplied.mx = menuTiltCurrent.mx;
+        menuTiltApplied.my = menuTiltCurrent.my;
+        mainMenuEl.style.setProperty('--tilt-x', `${menuTiltCurrent.rx.toFixed(2)}deg`);
+        mainMenuEl.style.setProperty('--tilt-y', `${menuTiltCurrent.ry.toFixed(2)}deg`);
+        mainMenuEl.style.setProperty('--mx', `${menuTiltCurrent.mx.toFixed(1)}%`);
+        mainMenuEl.style.setProperty('--my', `${menuTiltCurrent.my.toFixed(1)}%`);
+      }
     }
 
     atmosphere.update(elapsed, delta * motionFactor);
     livingWorld.update(elapsed, delta * motionFactor, atmosphere.getNightFactor(), atmosphere.getSeason());
     weatherAndFest.update(delta * motionFactor, elapsed);
     cameraController.update(delta);
+    const telemetry = cameraController.getCameraTelemetry();
     hud.updateHotspotPositions();
+
+    if (elapsed - lastSpatialUpdate > 0.14) {
+      lastSpatialUpdate = elapsed;
+      const altScale = Math.max(0.18, 1 - Math.max(0, telemetry.y - 6) / 48);
+      const wfDist = Math.hypot(telemetry.x - 38.4, telemetry.z - 0.8);
+      const waterfallFactor = Math.max(0, 1 - wfDist / 26) * altScale;
+      const nearRiverSpan = Math.abs(telemetry.x) < 39 ? Math.max(0, 1 - Math.abs(telemetry.z) / 14) : 0;
+      const riverFactor = nearRiverSpan * altScale;
+      let minGardenDist = 999;
+      for (let g = 0; g < gardenWorldPoints.length; g++) {
+        const d = Math.hypot(telemetry.x - gardenWorldPoints[g].x, telemetry.z - gardenWorldPoints[g].z);
+        if (d < minGardenDist) minGardenDist = d;
+      }
+      const gardenFactor = Math.max(0, 1 - minGardenDist / 16) * altScale;
+      audio.updateSpatialEnvironment({
+        riverFactor,
+        waterfallFactor,
+        gardenFactor,
+        isNight: atmosphere.isNight(),
+        season: atmosphere.getSeason(),
+      });
+    }
 
     const shadowHour = atmosphere.getHour();
     if (Math.abs(shadowHour - lastShadowHour) > 0.008) {
@@ -747,13 +1009,119 @@ function initShirazExperience() {
     else startLoop();
   });
 
+  // Pre-compile WebGL shaders & shadows while Intro Veil covers screen so Main Menu opens lag-free
+  setProgress(96);
+  await yieldToPaint();
+  renderer.render(scene, camera);
+
   setProgress(100);
   startLoop();
+  await yieldToPaint();
 
-  // Dismiss Intro Veil smoothly
+  // Reveal Main Menu cleanly only after WebGL Frame 1 is warm, then fade out Intro Veil
+  delete document.body.dataset.introActive;
   window.setTimeout(() => {
     introVeil?.classList.add('is-hidden');
-  }, 450);
+  }, 160);
 }
 
-initShirazExperience();
+// Pre-Launch Hardware & Mobile Advisory Gate before heavy WebGL initialization
+const prelaunchGateEl = document.getElementById('prelaunch-gate');
+const prelaunchCardEl = prelaunchGateEl?.querySelector('.prelaunch-gate__card');
+const bootParams = new URLSearchParams(window.location.search);
+const hasDeepLinkTarget = Boolean(
+  bootParams.get('landmark') && LANDMARKS.some((l) => l.id === bootParams.get('landmark'))
+);
+let hasBooted = false;
+let prelaunchTiltRaf = 0;
+
+if (prelaunchGateEl && !hasDeepLinkTarget) {
+  const preReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tiltTarget = { rx: 0, ry: 0, mx: 50, my: 28 };
+  const tiltCurr = { rx: 0, ry: 0, mx: 50, my: 28 };
+
+  const tickPrelaunchTilt = () => {
+    if (hasBooted || !prelaunchGateEl) {
+      prelaunchTiltRaf = 0;
+      return;
+    }
+    tiltCurr.rx += (tiltTarget.rx - tiltCurr.rx) * 0.14;
+    tiltCurr.ry += (tiltTarget.ry - tiltCurr.ry) * 0.14;
+    tiltCurr.mx += (tiltTarget.mx - tiltCurr.mx) * 0.14;
+    tiltCurr.my += (tiltTarget.my - tiltCurr.my) * 0.14;
+
+    prelaunchGateEl.style.setProperty('--ptilt-x', `${tiltCurr.rx.toFixed(2)}deg`);
+    prelaunchGateEl.style.setProperty('--ptilt-y', `${tiltCurr.ry.toFixed(2)}deg`);
+    prelaunchGateEl.style.setProperty('--pmx', `${tiltCurr.mx.toFixed(1)}%`);
+    prelaunchGateEl.style.setProperty('--pmy', `${tiltCurr.my.toFixed(1)}%`);
+
+    const settled =
+      Math.abs(tiltTarget.rx - tiltCurr.rx) < 0.03 &&
+      Math.abs(tiltTarget.ry - tiltCurr.ry) < 0.03 &&
+      Math.abs(tiltTarget.mx - tiltCurr.mx) < 0.15 &&
+      Math.abs(tiltTarget.my - tiltCurr.my) < 0.15;
+    prelaunchTiltRaf = settled ? 0 : window.requestAnimationFrame(tickPrelaunchTilt);
+  };
+
+  prelaunchGateEl.addEventListener('pointermove', (e) => {
+    if (hasBooted || e.pointerType === 'touch' || window.innerWidth <= 720 || preReducedMotion) {
+      return;
+    }
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    tiltTarget.ry = nx * 8;
+    tiltTarget.rx = -ny * 6.5;
+    if (prelaunchCardEl) {
+      const rect = prelaunchCardEl.getBoundingClientRect();
+      tiltTarget.mx = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      tiltTarget.my = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    }
+    if (!prelaunchTiltRaf) {
+      prelaunchTiltRaf = window.requestAnimationFrame(tickPrelaunchTilt);
+    }
+  });
+
+  prelaunchGateEl.addEventListener('pointerleave', () => {
+    tiltTarget.rx = 0;
+    tiltTarget.ry = 0;
+    tiltTarget.mx = 50;
+    tiltTarget.my = 28;
+    if (!hasBooted && !prelaunchTiltRaf) {
+      prelaunchTiltRaf = window.requestAnimationFrame(tickPrelaunchTilt);
+    }
+  });
+}
+
+async function startExperience(options = {}) {
+  if (hasBooted) return;
+  hasBooted = true;
+  if (prelaunchTiltRaf) {
+    window.cancelAnimationFrame(prelaunchTiltRaf);
+    prelaunchTiltRaf = 0;
+  }
+  document.body.dataset.introActive = 'true';
+
+  const introEl = document.getElementById('intro-veil');
+  if (!options.skipMenu) {
+    introEl?.classList.remove('is-hidden');
+  }
+
+  // Paint Intro Veil behind Pre-Launch Gate before fading gate and chunking WebGL setup
+  await yieldToPaint();
+  prelaunchGateEl?.classList.add('is-hidden');
+  delete document.body.dataset.prelaunch;
+
+  await yieldToPaint();
+  await initShirazExperience(options);
+}
+
+if (hasDeepLinkTarget) {
+  startExperience({
+    initialQuality: bootParams.get('quality') === 'balanced' ? 'balanced' : 'high',
+    skipMenu: true,
+  });
+} else {
+  document.getElementById('btn-prelaunch-continue')?.addEventListener('click', () => {
+    startExperience({ initialQuality: 'high', initialMenuPanel: 'home' });
+  });
+}

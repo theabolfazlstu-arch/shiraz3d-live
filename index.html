@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>شیرازِ بی‌مثال | تور سه‌بعدی تعاملی شهر راز و نارنج</title>
   <meta name="description" content="سفر سه‌بعدی تعاملی در جزیره خیالی شیراز؛ بازدید از تخت جمشید، مسجد نصیرالملک، حافظیه، باغ ارم و ارگ کریمخان.">
   <meta name="color-scheme" content="light dark">
@@ -15,6 +15,41 @@
     } catch {
       /* Ignore storage restrictions */
     }
+  </script>
+
+  <!-- Self-Hosted Fonts Preload (Zero FOUT / Ready from First Frame) -->
+  <link rel="preload" href="./vendor/fonts/IranNastaliq.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./vendor/fonts/vazirmatn-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./vendor/fonts/vazirmatn-700.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    html.fonts-pending body { opacity: 0; }
+    html.fonts-ready body { opacity: 1; transition: opacity 0.14s ease-out; }
+  </style>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      if (!document.fonts || !document.fonts.ready) {
+        root.classList.add('fonts-ready');
+        return;
+      }
+      root.classList.add('fonts-pending');
+      let done = false;
+      const reveal = () => {
+        if (done) return;
+        done = true;
+        root.classList.remove('fonts-pending');
+        root.classList.add('fonts-ready');
+      };
+      Promise.race([
+        Promise.allSettled([
+          document.fonts.load('400 28px "IranNastaliq"'),
+          document.fonts.load('400 16px "Vazirmatn"'),
+          document.fonts.load('700 16px "Vazirmatn"'),
+          document.fonts.ready,
+        ]),
+        new Promise((resolve) => setTimeout(resolve, 900)),
+      ]).then(reveal, reveal);
+    })();
   </script>
 
   <!-- Self-Hosted Fonts & Styles -->
@@ -32,11 +67,98 @@
     }
   </script>
 </head>
-<body data-atmosphere="day" data-menu-open="true">
+<body data-atmosphere="day" data-menu-open="true" data-prelaunch="true">
   <a href="#landmark-carousel" class="skip-link visually-hidden">پرش به فهرست جاذبه‌های شیراز</a>
 
+  <!-- Pre-Launch Hardware & Mobile Quality Advisory Gate (Pure Notice, No Settings Inside) -->
+  <section
+    id="prelaunch-gate"
+    class="prelaunch-gate"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="prelaunch-title"
+  >
+    <div class="prelaunch-gate__fx" aria-hidden="true">
+      <div class="prelaunch-stage-3d">
+        <span class="prelaunch-halo-moon"></span>
+        <svg class="prelaunch-skyline" viewBox="0 0 1200 260" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="preZagrosGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#173866" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#071124" stop-opacity="0.98"/>
+            </linearGradient>
+            <linearGradient id="preDomeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2ec4b6" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="#0d2547" stop-opacity="0.96"/>
+            </linearGradient>
+          </defs>
+          <!-- Zagros mountain ridges -->
+          <path d="M0 260 L0 182 L135 124 L270 165 L420 105 L560 148 L720 96 L875 144 L1035 112 L1200 168 L1200 260 Z" fill="url(#preZagrosGrad)"/>
+          <!-- Stylized Shiraz skyline: Nasir dome, Arg ramparts, Hafezieh pavilion, cypress silhouettes -->
+          <path d="M70 260 V192 H152 V260 Z M86 192 V168 H96 V192 Z M126 192 V168 H136 V192 Z M265 260 V184 Q300 116 335 184 V260 Z M360 260 V204 H424 V260 Z M545 260 V186 L600 154 L655 186 V260 Z M780 260 V206 H854 V260 Z M920 260 V188 Q958 128 996 188 V260 Z M1075 260 V176 H1125 V260 Z" fill="url(#preDomeGrad)" opacity="0.65"/>
+          <path d="M196 260 Q206 160 216 260 M228 260 Q235 182 242 260 M468 260 Q476 174 484 260 M718 260 Q727 166 736 260 M1030 260 Q1038 178 1046 260" fill="#0d2a46" opacity="0.82"/>
+          <path d="M0 218 H1200" stroke="rgba(240,196,93,0.34)" stroke-width="1.2"/>
+        </svg>
+        <div class="prelaunch-grid-3d"></div>
+        <span class="prelaunch-mote prelaunch-mote--1"></span>
+        <span class="prelaunch-mote prelaunch-mote--2"></span>
+        <span class="prelaunch-mote prelaunch-mote--3"></span>
+        <span class="prelaunch-mote prelaunch-mote--4"></span>
+        <span class="prelaunch-mote prelaunch-mote--5"></span>
+      </div>
+      <span class="prelaunch-orb prelaunch-orb--gold"></span>
+      <span class="prelaunch-orb prelaunch-orb--turquoise"></span>
+    </div>
+
+    <div class="prelaunch-gate__card">
+      <span class="prelaunch-gate__sheen" aria-hidden="true"></span>
+      <svg class="persian-arch-ornament" viewBox="0 0 220 26" fill="none" aria-hidden="true">
+        <path d="M12 18 H78 C92 18 98 6 110 4 C122 6 128 18 142 18 H208" stroke="url(#archGradPre)" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="110" cy="14" r="3" fill="#f0c45d"/>
+        <circle cx="90" cy="18" r="1.7" fill="#2ec4b6"/>
+        <circle cx="130" cy="18" r="1.7" fill="#2ec4b6"/>
+        <defs>
+          <linearGradient id="archGradPre" x1="12" y1="18" x2="208" y2="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f0c45d" stop-opacity="0"/>
+            <stop offset="35%" stop-color="#f0c45d" stop-opacity="0.85"/>
+            <stop offset="50%" stop-color="#2ec4b6" stop-opacity="0.95"/>
+            <stop offset="65%" stop-color="#f0c45d" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#f0c45d" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="prelaunch-emblem-3d" aria-hidden="true">
+        <span class="prelaunch-emblem-3d__ring prelaunch-emblem-3d__ring--outer"></span>
+        <span class="prelaunch-emblem-3d__ring prelaunch-emblem-3d__ring--inner"></span>
+        <span class="prelaunch-emblem-3d__core">❖</span>
+      </div>
+
+      <span class="prelaunch-gate__kicker">✦ خوش آمدید به شهر راز و بهار نارنج ✦</span>
+      <h1 id="prelaunch-title" class="prelaunch-gate__title">پیش‌از آغاز سفر سه‌بعدی</h1>
+
+      <p class="prelaunch-gate__lead">
+        اگر با <strong>موبایل</strong> یا <strong>سیستم ضعیف‌تر</strong> وارد شده‌اید و هنگام حرکت دچار
+        <strong>فریز یا لگ</strong> می‌باشید، لطفاً پس از ورود به منوی اصلی از بخش
+        <strong>«پیکربندی و جلوه‌ها ← کیفیت گرافیک و سایه‌ها»</strong>
+        حالت را به <strong>«بهینه و روان»</strong> تغییر دهید.
+      </p>
+
+      <div class="prelaunch-gate__tips">
+        <span>📱 در موبایل، تمام ابزارهای ماکت یکجا درون منوی همبرگری بالای صفحه قرار دارند.</span>
+      </div>
+
+      <div class="prelaunch-gate__actions">
+        <button type="button" id="btn-prelaunch-continue" class="prelaunch-btn prelaunch-btn--primary">
+          <span>متوجه شدم، ادامه به منوی اصلی</span>
+          <span aria-hidden="true">←</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- Intro Loading Veil -->
-  <div id="intro-veil" class="intro-veil" role="status" aria-live="polite">
+  <div id="intro-veil" class="intro-veil is-hidden" role="status" aria-live="polite">
     <div class="intro-veil__card">
       <div class="intro-veil__ornament" aria-hidden="true">❖</div>
       <p class="intro-veil__poetic">خوشا شیراز</p>
@@ -64,6 +186,21 @@
 
     <div id="main-menu-card" class="main-menu__card">
       <span class="main-menu__sheen" aria-hidden="true"></span>
+      <svg class="persian-arch-ornament persian-arch-ornament--menu" viewBox="0 0 220 26" fill="none" aria-hidden="true">
+        <path d="M12 18 H78 C92 18 98 6 110 4 C122 6 128 18 142 18 H208" stroke="url(#archGradMenu)" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="110" cy="14" r="3" fill="#f0c45d"/>
+        <circle cx="90" cy="18" r="1.7" fill="#2ec4b6"/>
+        <circle cx="130" cy="18" r="1.7" fill="#2ec4b6"/>
+        <defs>
+          <linearGradient id="archGradMenu" x1="12" y1="18" x2="208" y2="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f0c45d" stop-opacity="0"/>
+            <stop offset="35%" stop-color="#f0c45d" stop-opacity="0.85"/>
+            <stop offset="50%" stop-color="#2ec4b6" stop-opacity="0.95"/>
+            <stop offset="65%" stop-color="#f0c45d" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#f0c45d" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+      </svg>
 
       <!-- Primary Menu Panel -->
       <div id="menu-panel-home" class="main-menu__panel">
@@ -154,7 +291,7 @@
         </ul>
         <div class="menu-about__creator">
           <span aria-hidden="true">❖</span>
-          <span>ساخته شده توسط <strong>Abl-Kh</strong></span>
+          <span>ساخته شده توسط <strong>Abolfazl-Khorsha</strong></span>
         </div>
         <div class="main-menu__footer">
           <button type="button" id="btn-about-back" class="card-nav-btn">
@@ -205,6 +342,7 @@
               <option value="off">خاموش (بی‌صدا)</option>
               <option value="symphony">سمفونی ایرانی</option>
               <option value="piano">پیانوی شبانه</option>
+              <option value="nature">طبیعت شیراز (رودخانه، آبشار و پرندگان)</option>
             </select>
           </label>
 
@@ -262,22 +400,59 @@
   <!-- Minimalist Top Navigation HUD -->
   <header class="hud-header" role="banner">
     <div class="hud-top-row">
-      <div class="hud-brand">
-        <button type="button" id="btn-overview" class="brand-button" aria-label="بازگشت به نمای کلی شیراز" title="بازگشت به نمای کلی شیراز">
-          <span class="brand-emblem" aria-hidden="true">
-            <svg viewBox="0 0 36 36" fill="none">
-              <path d="M18 3L22.5 11.5L32 13L25 19.5L26.8 29L18 24.4L9.2 29L11 19.5L4 13L13.5 11.5L18 3Z" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.16"/>
-              <circle cx="18" cy="17.5" r="4" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
+      <div class="hud-brand-group">
+        <button
+          type="button"
+          id="btn-mobile-drawer"
+          class="mobile-hamburger-btn"
+          aria-label="باز کردن منوی ابزارهای شیراز"
+          aria-expanded="false"
+          aria-controls="hud-tools-drawer"
+        >
+          <span class="hamburger-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
           </span>
-          <span class="brand-text">
-            <h1 class="brand-title">شیرازِ بی‌مثال</h1>
-            <span class="brand-subtitle">جهانِ مینیاتوری شهر راز</span>
-          </span>
+          <span>منو</span>
         </button>
+
+        <div class="hud-brand">
+          <button type="button" id="btn-overview" class="brand-button" aria-label="بازگشت به نمای کلی شیراز" title="بازگشت به نمای کلی شیراز">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none">
+                <path d="M18 3L22.5 11.5L32 13L25 19.5L26.8 29L18 24.4L9.2 29L11 19.5L4 13L13.5 11.5L18 3Z" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.16"/>
+                <circle cx="18" cy="17.5" r="4" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <h1 class="brand-title">شیرازِ بی‌مثال</h1>
+              <span class="brand-subtitle">جهانِ مینیاتوری شهر راز</span>
+            </span>
+          </button>
+        </div>
       </div>
 
-      <div class="hud-actions" role="toolbar" aria-label="ابزارهای کنترل صحنه">
+      <div id="hud-tools-drawer" class="hud-drawer">
+        <div class="hud-drawer__scroller">
+          <nav class="hud-drawer__sheet" aria-label="منوی ابزارهای ماکت">
+            <div class="hud-drawer__mobile-head">
+              <strong class="hud-drawer__mobile-title">ابزارها و جلوه‌های شیراز</strong>
+              <button
+                type="button"
+                id="btn-mobile-drawer-close"
+                class="icon-close-btn"
+                aria-label="بستن منوی ابزارها"
+                autofocus
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <div id="drawer-time-slot" class="hud-drawer__time-slot"></div>
+            <div class="hud-actions" role="toolbar" focusgroup="toolbar wrap" aria-label="ابزارهای کنترل صحنه">
         <!-- Fal-e Hafez Button -->
         <button
           type="button"
@@ -438,6 +613,39 @@
           <span id="sound-label" class="hud-pill__label">نوای شیراز</span>
         </button>
 
+        <!-- Auto-Play Cinematic Tour Toggle -->
+        <button
+          type="button"
+          id="btn-auto-tour"
+          class="hud-pill"
+          aria-pressed="false"
+          title="پخش خودکار تور سینمایی روی ۱۵ بنای تاریخی شیراز"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </span>
+          <span id="auto-tour-label" class="hud-pill__label">پخش خودکار</span>
+        </button>
+
+        <!-- Photo / Postcard Mode Toggle -->
+        <button
+          type="button"
+          id="btn-photo-mode"
+          class="hud-pill"
+          aria-pressed="false"
+          title="حالت عکاسی و مخفی‌سازی منوها برای ثبت تصویر (کلید H)"
+        >
+          <span class="hud-pill__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </span>
+          <span class="hud-pill__label">عکاسی</span>
+        </button>
+
         <!-- Return to Main Menu -->
         <button
           type="button"
@@ -454,12 +662,15 @@
           </span>
           <span class="hud-pill__label">منو</span>
         </button>
+            </div>
+          </nav>
+        </div>
       </div>
     </div>
 
     <!-- Compact Sun Time-of-Day Slider + Floating Hint -->
-    <div class="top-sub-hud">
-      <div class="time-pill">
+    <div class="top-sub-hud" id="top-sub-hud">
+      <div class="time-pill" id="time-pill">
         <button
           type="button"
           id="btn-live-time"
@@ -496,6 +707,60 @@
     <span id="weather-status-badge" class="corner-clock__weather" aria-live="polite">🍃 نسیم دل‌انگیز</span>
   </aside>
 
+  <!-- Cinematic Auto-Tour Caption Banner -->
+  <aside id="cinematic-banner" class="cinematic-banner" hidden aria-live="polite" aria-label="پخش خودکار تور سینمایی">
+    <div class="cinematic-banner__info">
+      <span id="cinematic-step" class="cinematic-banner__step">۱ از ۱۵</span>
+      <strong id="cinematic-title" class="cinematic-banner__title">تخت جمشید</strong>
+      <span id="cinematic-sub" class="cinematic-banner__sub">پایتخت آیینی هخامنشی</span>
+    </div>
+    <div class="cinematic-banner__controls">
+      <button type="button" id="btn-cinematic-prev" class="cinematic-btn" aria-label="بنای قبلی در تور">→</button>
+      <button type="button" id="btn-cinematic-pause" class="cinematic-btn cinematic-btn--primary" aria-label="مکث یا ادامه تور خودکار">مکث</button>
+      <button type="button" id="btn-cinematic-next" class="cinematic-btn" aria-label="بنای بعدی در تور">←</button>
+      <button type="button" id="btn-cinematic-stop" class="cinematic-btn" aria-label="خروج از تور خودکار">✕</button>
+    </div>
+  </aside>
+
+  <!-- Photo / Postcard Mode Floating Action Bar -->
+  <div id="photo-mode-bar" class="photo-mode-bar" hidden role="toolbar" aria-label="ابزارهای حالت عکاسی">
+    <button type="button" id="btn-capture-photo" class="photo-bar-btn photo-bar-btn--primary">
+      <span aria-hidden="true">📸</span>
+      <span>ثبت و دانلود تصویر (PNG)</span>
+    </button>
+    <span class="copy-wrap">
+      <button type="button" id="btn-photo-copy-link" class="photo-bar-btn" aria-label="کپی لینک مستقیم این نما">
+        <span aria-hidden="true">🔗</span>
+        <span>کپی لینک نما</span>
+      </button>
+      <span class="copy-tip" role="status"></span>
+    </span>
+    <button type="button" id="btn-exit-photo" class="photo-bar-btn">
+      <span>بازگشت منوها (H)</span>
+    </button>
+  </div>
+
+  <!-- Mobile / Touch Virtual Joystick for First-Person Walk Mode -->
+  <aside id="walk-joystick" class="walk-joystick" aria-label="کنترل لمسی حرکت در حالت قدم‌زدن">
+    <div class="walk-joystick__pad" id="walk-joystick-pad">
+      <button type="button" class="joystick-nudge joystick-nudge--up" data-move-x="0" data-move-y="1" aria-label="حرکت به جلو">▲</button>
+      <button type="button" class="joystick-nudge joystick-nudge--down" data-move-x="0" data-move-y="-1" aria-label="حرکت به عقب">▼</button>
+      <button type="button" class="joystick-nudge joystick-nudge--left" data-move-x="-1" data-move-y="0" aria-label="حرکت به چپ">◀</button>
+      <button type="button" class="joystick-nudge joystick-nudge--right" data-move-x="1" data-move-y="0" aria-label="حرکت به راست">▶</button>
+      <div
+        id="walk-joystick-knob"
+        class="walk-joystick__knob"
+        role="button"
+        tabindex="0"
+        aria-label="دسته لمسی حرکت. برای حرکت بکشید یا از جهت‌ها استفاده کنید"
+      ></div>
+    </div>
+    <div class="walk-joystick__elev">
+      <button type="button" class="walk-elev-btn" data-elev="1" aria-label="بالا رفتن دوربین" title="بالا رفتن">⬆</button>
+      <button type="button" class="walk-elev-btn" data-elev="-1" aria-label="پایین آمدن دوربین" title="پایین آمدن">⬇</button>
+    </div>
+  </aside>
+
   <!-- Glassmorphism Landmark Info Card (Non-modal dialog) -->
   <dialog id="landmark-dialog" class="info-card" aria-labelledby="card-title">
     <div class="info-card__chrome">
@@ -504,18 +769,29 @@
           <span id="card-era" class="info-card__badge">دوره تاریخی</span>
           <span id="card-order" class="info-card__step">۱ از ۵</span>
         </div>
-        <button type="button" id="btn-close-card" class="icon-close-btn" aria-label="بستن پنجره معرفی بنا">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+        <div class="info-card__header-actions">
+          <span class="copy-wrap">
+            <button type="button" id="btn-card-share" class="icon-share-btn" aria-label="کپی لینک مستقیم این بنا" title="کپی لینک مستقیم این بنا">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+          <button type="button" id="btn-close-card" class="icon-close-btn" aria-label="بستن پنجره معرفی بنا">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- Real Landmark Photograph (with crisp SVG architectural fallback) -->
       <figure class="info-card__media">
         <div id="card-artwork" class="info-card__artwork" aria-hidden="true" hidden></div>
-        <img id="card-photo" class="info-card__photo" alt="" loading="lazy" decoding="async">
+        <img id="card-photo" class="info-card__photo" alt="" loading="eager" decoding="async">
         <figcaption id="card-caption" class="info-card__caption"></figcaption>
       </figure>
 
@@ -550,8 +826,8 @@
           <span aria-hidden="true">→</span>
           <span>بنای قبلی</span>
         </button>
-        <button type="button" id="btn-exit-info" class="card-nav-btn card-nav-btn--exit">
-          <span>خروج از توضیحات</span>
+        <button type="button" id="btn-exit-info" class="card-nav-btn card-nav-btn--exit" aria-label="بستن پنجره توضیحات بنا">
+          <span>بستن</span>
         </button>
         <button type="button" id="btn-card-next" class="card-nav-btn card-nav-btn--primary">
           <span>بنای بعدی</span>
@@ -568,21 +844,42 @@
     aria-roledescription="carousel"
     aria-label="انتخاب جاذبه‌های تاریخی شیراز"
   >
-    <div class="carousel-controls">
-      <button type="button" class="carousel-arrow" data-direction="previous" aria-label="جاذبه قبلی">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"/>
-        </svg>
-      </button>
-      <button type="button" class="carousel-arrow" data-direction="next" aria-label="جاذبه بعدی">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"/>
-        </svg>
-      </button>
+    <div class="carousel-tools">
+      <span id="discovery-badge" class="discovery-badge" aria-live="polite">✦ کشف‌شده: ۰ از ۱۵</span>
+      <div class="carousel-filters" role="group" aria-label="فیلتر دسته‌بندی بناها">
+        <button type="button" class="filter-pill" data-category="all" aria-pressed="true">همه</button>
+        <button type="button" class="filter-pill" data-category="garden" aria-pressed="false">باغ‌ها</button>
+        <button type="button" class="filter-pill" data-category="heritage" aria-pressed="false">تاریخی و کاخ</button>
+        <button type="button" class="filter-pill" data-category="sacred" aria-pressed="false">مساجد و آرامگاه</button>
+      </div>
+      <div class="carousel-search-wrap">
+        <input
+          type="search"
+          id="landmark-search"
+          class="carousel-search"
+          placeholder="جستجوی بنا..."
+          aria-label="جستجوی نام یا دوره بنای شیراز"
+        >
+      </div>
     </div>
 
-    <div id="carousel-track" class="carousel-track" tabindex="0" role="group" aria-label="کارت‌های جاذبه‌های شیراز">
-      <!-- Populated cleanly from landmarks.js -->
+    <div class="carousel-track-wrap">
+      <div class="carousel-controls">
+        <button type="button" class="carousel-arrow" data-direction="previous" aria-label="جاذبه قبلی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+        <button type="button" class="carousel-arrow" data-direction="next" aria-label="جاذبه بعدی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="carousel-track" class="carousel-track" tabindex="0" role="group" aria-label="کارت‌های جاذبه‌های شیراز">
+        <!-- Populated cleanly from landmarks.js -->
+      </div>
     </div>
 
     <p id="carousel-status" class="visually-hidden" role="status" aria-live="polite"></p>

@@ -36,8 +36,9 @@ function computePlazaPlacement(x, y, z, { dist = 9.2, height = 5.3, rightBias = 
 export const LANDMARKS = [
   {
     id: 'persepolis',
+    category: 'heritage',
     orderLabel: '۱ از ۱۵',
-    title: 'تخت جمشید (پارسه)',
+    title: 'تخت جمشید',
     subtitle: 'پایتخت آیینی شاهنشاهی هخامنشی',
     era: '۵۱۸ پیش از میلاد • هخامنشی',
     swatch: '#e9d1aa',
@@ -72,8 +73,9 @@ export const LANDMARKS = [
   },
   {
     id: 'quran-gate',
+    category: 'heritage',
     orderLabel: '۲ از ۱۵',
-    title: 'دروازه قرآن شیراز',
+    title: 'دروازه قرآن',
     subtitle: 'دروازه تاریخی ورود به شهر راز در تنگ الله‌اکبر',
     era: 'دوره دیلمیان و زندیه • بازسازی ۱۳۲۸',
     swatch: '#5be3d6',
@@ -100,8 +102,9 @@ export const LANDMARKS = [
   },
   {
     id: 'saadiyeh',
+    category: 'sacred',
     orderLabel: '۳ از ۱۵',
-    title: 'سعدیه (آرامگاه شیخ اجل)',
+    title: 'سعدیه',
     subtitle: 'رواق سپید، گنبد فیروزه‌ای و حوض ماهی جاودانه',
     era: '۱۳۳۱ خورشیدی • طراحی محسن فروغی',
     swatch: '#2ec4b6',
@@ -134,6 +137,7 @@ export const LANDMARKS = [
   },
   {
     id: 'delgosha-garden',
+    category: 'garden',
     orderLabel: '۴ از ۱۵',
     title: 'باغ دلگشا',
     subtitle: 'کوشک سه‌طبقه صفوی-قاجاری در میان باغ‌های نارنج',
@@ -163,6 +167,7 @@ export const LANDMARKS = [
   },
   {
     id: 'jahan-nama-garden',
+    category: 'garden',
     orderLabel: '۱۳ از ۱۵',
     title: 'باغ جهان‌نما',
     subtitle: 'کهن‌ترین باغ شیراز با کوشک هشت‌ضلعی و طرح چهارباغ',
@@ -190,9 +195,10 @@ export const LANDMARKS = [
   },
   {
     id: 'nasir-al-mulk',
+    category: 'sacred',
     orderLabel: '۱۴ از ۱۵',
-    title: 'مسجد نصیرالملک (مسجد صورتی)',
-    subtitle: 'سمفونی نورهای رنگین‌کمانی بر فرش ایرانی',
+    title: 'مسجد نصیرالملک',
+    subtitle: 'مسجد صورتی شیراز با سمفونی نورهای رنگین‌کمانی بر فرش ایرانی',
     era: '۱۲۹۳ هجری قمری • قاجار',
     swatch: '#eb93a9',
     ...computePlazaPlacement(9.6, 0.25, 9.6, { dist: 8.8, height: 4.8, rightBias: 3.1, targetY: 1.6 }),
@@ -221,6 +227,7 @@ export const LANDMARKS = [
   },
   {
     id: 'narenjestan',
+    category: 'garden',
     orderLabel: '۵ از ۱۵',
     title: 'نارنجستان قوام',
     subtitle: 'باغ-عمارت قاجاری با ایوان آینه‌کاری و عطر نارنج',
@@ -249,8 +256,9 @@ export const LANDMARKS = [
   },
   {
     id: 'zinat-ol-molk',
+    category: 'garden',
     orderLabel: '۶ از ۱۵',
-    title: 'خانه زینت‌الملک قوامی',
+    title: 'خانه زینت‌الملک',
     subtitle: 'عمارت قاجاری با کاشی‌کاری هفت‌رنگ و پیشانی هلالی',
     era: '۱۲۹۰ تا ۱۳۰۲ هجری قمری • قاجار',
     swatch: '#e87fa0',
@@ -278,8 +286,9 @@ export const LANDMARKS = [
   },
   {
     id: 'hafezieh',
+    category: 'sacred',
     orderLabel: '۷ از ۱۵',
-    title: 'حافظیه (آرامگاه لسان‌الغیب)',
+    title: 'حافظیه',
     subtitle: 'میعادگاه عشق، غزل و سروهای همیشه سبز',
     era: '۱۳۱۶ خورشیدی • طراحی آندره گدار',
     swatch: '#2ec4b6',
@@ -312,8 +321,9 @@ export const LANDMARKS = [
   },
   {
     id: 'shah-cheragh',
+    category: 'sacred',
     orderLabel: '۱۵ از ۱۵',
-    title: 'حرم مطهر شاهچراغ',
+    title: 'شاهچراغ',
     subtitle: 'گنبد زرین-فیروزه‌ای، گلدسته‌ها و ایوان آینه‌کاری',
     era: 'سده ششم تا چهاردهم قمری',
     swatch: '#f0c45d',
@@ -344,8 +354,9 @@ export const LANDMARKS = [
   },
   {
     id: 'afif-abad-garden',
+    category: 'garden',
     orderLabel: '۸ از ۱۵',
-    title: 'باغ عفیف‌آباد (گلشن)',
+    title: 'باغ عفیف‌آباد',
     subtitle: 'کاخ‌موزه با ایوان ستون‌دار بلند و استخر بزرگ',
     era: '۱۲۸۴ هجری قمری • قاجار',
     swatch: '#d9b280',
@@ -376,8 +387,9 @@ export const LANDMARKS = [
   },
   {
     id: 'eram-garden',
+    category: 'garden',
     orderLabel: '۹ از ۱۵',
-    title: 'باغ ارم شیراز',
+    title: 'باغ ارم',
     subtitle: 'نگین باغ‌های ایرانی و زیستگاه سرو ناز',
     era: 'ثبت جهانی یونسکو • دوره قاجار و سلجوقی',
     swatch: '#3bbf9c',
@@ -405,8 +417,9 @@ export const LANDMARKS = [
   },
   {
     id: 'shapouri-mansion',
+    category: 'garden',
     orderLabel: '۱۰ از ۱۵',
-    title: 'عمارت شاپوری شیراز',
+    title: 'عمارت شاپوری',
     subtitle: 'باغ‌عمارت خاطره‌انگیز با بالکن نیم‌دایره‌ای و پلکان دوقلو',
     era: '۱۳۱۰ خورشیدی • پهلوی اول',
     swatch: '#f2b880',
@@ -437,8 +450,9 @@ export const LANDMARKS = [
   },
   {
     id: 'vakil-mosque',
+    category: 'sacred',
     orderLabel: '۱۲ از ۱۵',
-    title: 'مسجد و حمام وکیل',
+    title: 'مسجد وکیل',
     subtitle: 'شبستان چهل‌ستون سنگی مارپیچ و گنبدهای حمام زندیه',
     era: '۱۱۸۷ هجری قمری • دوره زندیه',
     swatch: '#2bb0a5',
@@ -465,8 +479,9 @@ export const LANDMARKS = [
   },
   {
     id: 'arg-karim-khan',
+    category: 'heritage',
     orderLabel: '۱۱ از ۱۵',
-    title: 'ارگ کریمخان و بازار وکیل',
+    title: 'ارگ کریمخان',
     subtitle: 'دژ آجری زندیه و تپش قلب تاریخ در شیراز',
     era: '۱۱۸۰ هجری قمری • دوره زندیه',
     swatch: '#d68255',

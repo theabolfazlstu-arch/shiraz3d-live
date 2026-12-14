@@ -468,9 +468,11 @@ export function createAtmosphereSystem(scene, textures, nightGlowTargets, nightS
         item.nightIntensity,
         nightFactor
       );
-      item.material.emissiveIntensity = festiveGlow
+      const effectiveBase = festiveGlow
         ? Math.max(item.nightIntensity, 2.0)
         : baseIntensity;
+      item.currentBaseIntensity = effectiveBase;
+      item.material.emissiveIntensity = effectiveBase;
     });
 
     nightSpotlights.forEach((item) => {
@@ -783,6 +785,18 @@ export function createAtmosphereSystem(scene, textures, nightGlowTargets, nightS
       posAttr.setXYZ(i, x, y, z);
     }
     posAttr.needsUpdate = true;
+
+    if (currentNightFactor > 0.12 || isFestiveGlowCheck()) {
+      for (let i = 0; i < nightGlowTargets.length; i++) {
+        const item = nightGlowTargets[i];
+        if (item.flickerSeed === undefined || item.currentBaseIntensity === undefined) continue;
+        const flicker =
+          1 +
+          Math.sin(elapsed * 4.4 + item.flickerSeed) * 0.08 +
+          Math.sin(elapsed * 7.3 + item.flickerSeed * 1.9) * 0.04;
+        item.material.emissiveIntensity = item.currentBaseIntensity * flicker;
+      }
+    }
 
     if (currentNightFactor > 0.15) {
       stars.rotation.y = elapsed * 0.006;

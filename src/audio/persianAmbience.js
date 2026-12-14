@@ -24,15 +24,23 @@ export const AUDIO_MODES = {
     active: true,
     announcement: 'موسیقی پیانوی شبانه شیراز در حال پخش است',
   },
+  nature: {
+    key: 'nature',
+    label: 'نوا: طبیعت و آبشار',
+    active: true,
+    announcement: 'صدای زنده رودخانه، آبشار و پرندگان باغ‌های شیراز فعال شد',
+  },
 };
 
-const AUDIO_MODE_ORDER = ['off', 'symphony', 'piano'];
+const AUDIO_MODE_ORDER = ['off', 'symphony', 'piano', 'nature'];
 
 export class PersianAmbience {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.rainGain = null;
+    this.waterGain = null;
+    this.waterFilter = null;
     this.hallBus = null;
     this.mode = 'off';
     this.isPlaying = false;
@@ -41,6 +49,7 @@ export class PersianAmbience {
     this.arpeggioTimer = null;
     this.phraseStep = 0;
     this.pianoStep = 0;
+    this.nextBirdTime = 0;
 
     // Dastgah-e Homayoun / Isfahan orchestral register (Hz)
     this.symphonyProgressions = [
@@ -150,6 +159,24 @@ export class PersianAmbience {
     rainSrc.connect(rainFilter);
     rainFilter.connect(this.rainGain);
     rainSrc.start();
+
+    // Spatial River & Waterfall Water Flow Layer
+    this.waterGain = this.ctx.createGain();
+    this.waterGain.gain.value = 0.0;
+    this.waterGain.connect(compressor);
+
+    const streamFilter = this.ctx.createBiquadFilter();
+    streamFilter.type = 'lowpass';
+    streamFilter.frequency.value = 520;
+    streamFilter.Q.value = 0.7;
+    this.waterFilter = streamFilter;
+
+    const waterSrc = this.ctx.createBufferSource();
+    waterSrc.buffer = rainBuf;
+    waterSrc.loop = true;
+    waterSrc.connect(streamFilter);
+    streamFilter.connect(this.waterGain);
+    waterSrc.start();
 
     // Concert Hall Multi-Tap Reverb Bus
     this.hallBus = this.ctx.createGain();
@@ -495,6 +522,12 @@ export class PersianAmbience {
       this.schedulePianoBar();
     }
 
+    if (resolvedKey === 'off' && !this.isRaining && this.ctx && this.waterGain) {
+      const now = this.ctx.currentTime;
+      this.waterGain.gain.cancelScheduledValues(now);
+      this.waterGain.gain.setTargetAtTime(0.0, now, 0.25);
+    }
+
     return AUDIO_MODES[this.mode];
   }
 
@@ -550,5 +583,72 @@ export class PersianAmbience {
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.085);
+  }
+
+  /**
+   * Soft Nightingale / Garden Songbird Chirp (آوای بلبل و پرندگان باغ‌های شیراز)
+   */
+  playGardenBirdChirp(strength = 1) {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.hallBus) return;
+    const now = this.ctx.currentTime;
+    const notes = 2 + Math.floor(Math.random() * 2);
+    const baseFreq = 1950 + Math.random() * 950;
+
+    for (let i = 0; i < notes; i++) {
+      const start = now + i * (0.11 + Math.random() * 0.05);
+      const dur = 0.08 + Math.random() * 0.06;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      const f0 = baseFreq + i * 190;
+      osc.frequency.setValueAtTime(f0, start);
+      osc.frequency.exponentialRampToValueAtTime(f0 * (1.14 + Math.random() * 0.14), start + dur * 0.6);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 0.94, start + dur);
+
+      const env = this.ctx.createGain();
+      const peak = Math.min(0.036, 0.022 * strength);
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(peak, start + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0004, start + dur);
+
+      osc.connect(env);
+      env.connect(this.hallBus);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    }
+  }
+
+  /**
+   * Modulates river/waterfall rushing and garden birds based on camera proximity
+   */
+  updateSpatialEnvironment({
+    riverFactor = 0,
+    waterfallFactor = 0,
+    gardenFactor = 0,
+    isNight = false,
+    season = 'spring',
+  } = {}) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const active = this.isPlaying || this.isRaining;
+    const now = this.ctx.currentTime;
+
+    if (this.waterGain && this.waterFilter) {
+      const waterMix = Math.min(1, riverFactor * 0.65 + waterfallFactor * 1.15);
+      const modeScale = this.mode === 'nature' ? 0.17 : 0.085;
+      const targetWater = active ? waterMix * modeScale : 0.0;
+      this.waterGain.gain.setTargetAtTime(targetWater, now, 0.35);
+      this.waterFilter.frequency.setTargetAtTime(440 + waterfallFactor * 620, now, 0.35);
+    }
+
+    if (
+      active &&
+      !isNight &&
+      !this.isRaining &&
+      season !== 'winter' &&
+      gardenFactor > 0.2 &&
+      now >= this.nextBirdTime
+    ) {
+      this.playGardenBirdChirp(gardenFactor * (this.mode === 'nature' ? 1.2 : 0.8));
+      this.nextBirdTime = now + 2.4 + Math.random() * 3.2;
+    }
   }
 }

@@ -52,11 +52,13 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
   let walkElevation = 1.78;
   let walkElevVel = 0;
   let isDraggingLook = false;
+  let lookPointerId = null;
   let lastPointer = { x: 0, y: 0 };
   let pointerStart = { x: 0, y: 0, time: 0, moved: false };
   let walkTarget = null;
   let walkTargetYaw = null;
   let walkStepDist = 0;
+  const touchMove = { x: 0, y: 0, elev: 0 };
   const forwardVec = new THREE.Vector3();
   const rightVec = new THREE.Vector3();
   const camDirVec = new THREE.Vector3();
@@ -164,27 +166,37 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
 
   window.addEventListener('blur', () => {
     walkKeys.clear();
+    touchMove.x = 0;
+    touchMove.y = 0;
+    touchMove.elev = 0;
     targetFlyVel.set(0, 0, 0);
     currentFlyVel.set(0, 0, 0);
     targetWalkVel.set(0, 0, 0);
     currentWalkVel.set(0, 0, 0);
     walkElevVel = 0;
     isDraggingLook = false;
+    lookPointerId = null;
   });
 
   domElement.addEventListener('pointerdown', (e) => {
-    if (!isWalkMode) return;
+    if (!isWalkMode || lookPointerId !== null) return;
     if (activeFlight) {
       activeFlight.kill();
       activeFlight = null;
     }
+    lookPointerId = e.pointerId;
     isDraggingLook = true;
     lastPointer = { x: e.clientX, y: e.clientY };
     pointerStart = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
+    try {
+      domElement.setPointerCapture(e.pointerId);
+    } catch {
+      /* Ignore pointer capture errors */
+    }
   });
 
-  window.addEventListener('pointermove', (e) => {
-    if (!isWalkMode || !isDraggingLook) return;
+  const handleLookMove = (e) => {
+    if (!isWalkMode || !isDraggingLook || e.pointerId !== lookPointerId) return;
     const dx = e.clientX - lastPointer.x;
     const dy = e.clientY - lastPointer.y;
     lastPointer = { x: e.clientX, y: e.clientY };
@@ -194,12 +206,21 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
     }
     walkYaw -= dx * 0.0052;
     walkPitch = Math.max(-0.55, Math.min(0.65, walkPitch - dy * 0.0042));
-  });
+  };
 
-  window.addEventListener('pointerup', (e) => {
+  const handleLookEnd = (e) => {
+    if (e.pointerId !== lookPointerId) return;
     const wasDragging = isDraggingLook;
     isDraggingLook = false;
-    if (!isWalkMode || !wasDragging) return;
+    lookPointerId = null;
+    try {
+      if (domElement.hasPointerCapture(e.pointerId)) {
+        domElement.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      /* Ignore pointer release errors */
+    }
+    if (e.type === 'pointercancel' || !isWalkMode || !wasDragging) return;
     if (pointerStart.moved || performance.now() - pointerStart.time > 420) return;
     if (e.target !== domElement) return;
 
@@ -234,7 +255,11 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
       walkRingGroup.position.set(clamped.x, 0.35, clamped.z);
       walkRingGroup.visible = true;
     }
-  });
+  };
+
+  window.addEventListener('pointermove', handleLookMove);
+  window.addEventListener('pointerup', handleLookEnd);
+  window.addEventListener('pointercancel', handleLookEnd);
 
   function getFlightDuration() {
     return reducedMotionQuery.matches ? 0.15 : 1.95;
@@ -468,6 +493,7 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
     currentWalkVel.set(0, 0, 0);
     walkElevVel = 0;
     isDraggingLook = false;
+    lookPointerId = null;
     if (isMenuLocked) {
       controls.enabled = false;
       controls.autoRotate = true;
@@ -512,8 +538,15 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
       if (walkKeys.has('a') || walkKeys.has('arrowleft')) {
         targetWalkVel.sub(rightVec);
       }
+      if (Math.abs(touchMove.y) > 0.02) {
+        targetWalkVel.addScaledVector(forwardVec, touchMove.y);
+      }
+      if (Math.abs(touchMove.x) > 0.02) {
+        targetWalkVel.addScaledVector(rightVec, touchMove.x);
+      }
       if (targetWalkVel.lengthSq() > 0) {
-        targetWalkVel.normalize().multiplyScalar(walkSpeed);
+        const mag = Math.min(1, targetWalkVel.length());
+        targetWalkVel.normalize().multiplyScalar(walkSpeed * mag);
       }
 
       if (walkTarget) {
@@ -552,6 +585,7 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
       let targetElevDir = 0;
       if (walkKeys.has('e') || walkKeys.has(' ')) targetElevDir += 1;
       if (walkKeys.has('q') || walkKeys.has('c')) targetElevDir -= 1;
+      targetElevDir = Math.max(-1, Math.min(1, targetElevDir + touchMove.elev));
       const targetElevVel = targetElevDir * (walkKeys.has('shift') ? 6.8 : 4.2);
       walkElevVel += (targetElevVel - walkElevVel) * moveSmooth;
       if (Math.abs(walkElevVel) > 0.001) {
@@ -606,15 +640,23 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
       if (walkKeys.has('a') || walkKeys.has('arrowleft')) {
         targetFlyVel.sub(rightVec);
       }
+      if (Math.abs(touchMove.y) > 0.02) {
+        targetFlyVel.addScaledVector(forwardVec, touchMove.y);
+      }
+      if (Math.abs(touchMove.x) > 0.02) {
+        targetFlyVel.addScaledVector(rightVec, touchMove.x);
+      }
       if (targetFlyVel.lengthSq() > 0) {
-        targetFlyVel.normalize().multiplyScalar(horizSpeed);
+        const mag = Math.min(1, targetFlyVel.length());
+        targetFlyVel.normalize().multiplyScalar(horizSpeed * mag);
       }
 
-      if (walkKeys.has('e') || walkKeys.has(' ')) {
-        targetFlyVel.y += vertSpeed;
-      }
-      if (walkKeys.has('q') || walkKeys.has('c')) {
-        targetFlyVel.y -= vertSpeed;
+      const vertInput =
+        (walkKeys.has('e') || walkKeys.has(' ') ? 1 : 0) -
+        (walkKeys.has('q') || walkKeys.has('c') ? 1 : 0) +
+        touchMove.elev;
+      if (Math.abs(vertInput) > 0.01) {
+        targetFlyVel.y += Math.max(-1, Math.min(1, vertInput)) * vertSpeed;
       }
 
       currentFlyVel.lerp(targetFlyVel, moveSmooth);
@@ -642,6 +684,38 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
     }
   }
 
+  function setTouchMoveInput(x = 0, y = 0, elev = 0) {
+    touchMove.x = Math.max(-1, Math.min(1, Number(x) || 0));
+    touchMove.y = Math.max(-1, Math.min(1, Number(y) || 0));
+    touchMove.elev = Math.max(-1, Math.min(1, Number(elev) || 0));
+    if (Math.abs(touchMove.x) > 0.02 || Math.abs(touchMove.y) > 0.02 || Math.abs(touchMove.elev) > 0.02) {
+      if (activeFlight) {
+        activeFlight.kill();
+        activeFlight = null;
+      }
+      controls.autoRotate = false;
+      walkTarget = null;
+    }
+  }
+
+  function getCameraTelemetry() {
+    let headingRad = 0;
+    if (isWalkMode) {
+      headingRad = Math.atan2(-Math.sin(smoothedWalkYaw), Math.cos(smoothedWalkYaw));
+    } else {
+      camera.getWorldDirection(camDirVec);
+      headingRad = Math.atan2(camDirVec.x, -camDirVec.z);
+    }
+    return {
+      x: camera.position.x,
+      y: camera.position.y,
+      z: camera.position.z,
+      headingRad,
+      isWalkMode,
+      isTourMode,
+    };
+  }
+
   return {
     controls,
     flyToView,
@@ -649,6 +723,8 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
     setWalkMode,
     setMenuLocked,
     scrollTourToStop,
+    setTouchMoveInput,
+    getCameraTelemetry,
     isTourMode: () => isTourMode,
     isWalkMode: () => isWalkMode,
     update,

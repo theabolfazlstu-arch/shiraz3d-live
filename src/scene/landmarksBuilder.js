@@ -3560,7 +3560,28 @@ export function buildAllLandmarks(textures, nightGlowTargets, nightSpotlights) {
     nasirRays: [],
     persepolisFlames: [],
     eramFountain: null,
+    waterRipples: [],
   };
+
+  function attachPoolRipples(parent, x, y, z, radius, phaseOffset = 0) {
+    for (let r = 0; r < 2; r++) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(radius * 0.72, radius, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xdffcf9,
+          transparent: true,
+          opacity: 0.48,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, y, z);
+      ring.userData = { phase: phaseOffset + r * 1.65, baseOpacity: 0.48 };
+      parent.add(ring);
+      animatedRefs.waterRipples.push(ring);
+    }
+  }
 
   LANDMARKS.forEach((lm) => {
     const built = builders[lm.id](textures, nightGlowTargets, nightSpotlights);
@@ -3610,6 +3631,13 @@ export function buildAllLandmarks(textures, nightGlowTargets, nightSpotlights) {
     }
     if (built.fountainJet) {
       animatedRefs.eramFountain = built.fountainJet;
+    }
+    if (lm.id === 'eram-garden') {
+      attachPoolRipples(built.group, 0, 0.51, 1.52, 0.78, 0.4);
+    } else if (lm.id === 'saadiyeh') {
+      attachPoolRipples(built.group, 0, 0.55, 1.92, 0.85, 1.1);
+    } else if (lm.id === 'nasir-al-mulk') {
+      attachPoolRipples(built.group, 0.65, 0.59, 2.2, 0.56, 1.9);
     }
 
     const worldPinAnchor = new THREE.Vector3(

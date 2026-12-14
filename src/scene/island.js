@@ -204,7 +204,12 @@ export function createLantern(nightGlowTargets) {
   group.add(cap);
 
   if (nightGlowTargets) {
-    nightGlowTargets.push({ material: bulbMat, dayIntensity: 0.35, nightIntensity: 2.5 });
+    nightGlowTargets.push({
+      material: bulbMat,
+      dayIntensity: 0.35,
+      nightIntensity: 2.5,
+      flickerSeed: Math.random() * Math.PI * 2,
+    });
   }
 
   return group;
@@ -248,7 +253,12 @@ function createArchedBridge(stoneMat, nightGlowTargets) {
       emissiveIntensity: 0.4,
       roughness: 0.2,
     });
-    nightGlowTargets.push({ material: postBulbMat, dayIntensity: 0.4, nightIntensity: 2.6 });
+    nightGlowTargets.push({
+      material: postBulbMat,
+      dayIntensity: 0.4,
+      nightIntensity: 2.6,
+      flickerSeed: Math.random() * Math.PI * 2,
+    });
     [
       [0.68, 0.92, 1.32],
       [-0.68, 0.92, 1.32],
@@ -329,7 +339,12 @@ function createRiverBoat(nightGlowTargets) {
     roughness: 0.25,
   });
   if (nightGlowTargets) {
-    nightGlowTargets.push({ material: prowBulbMat, dayIntensity: 0.45, nightIntensity: 2.4 });
+    nightGlowTargets.push({
+      material: prowBulbMat,
+      dayIntensity: 0.45,
+      nightIntensity: 2.4,
+      flickerSeed: Math.random() * Math.PI * 2,
+    });
   }
   const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), prowBulbMat);
   lantern.position.set(0.45, 0.16, 0);
@@ -554,6 +569,28 @@ export function buildShirazIsland(textures, nightGlowTargets) {
   fountainCrown.position.y = 1.72;
   islandGroup.add(fountainCrown);
 
+  // Concentric Animated Water Ripples on Shamsa Fountain, Zagros Spring & Waterfall Crest
+  const waterRipples = [];
+  function addWaterRipple(parent, x, y, z, baseRadius, phase) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(baseRadius * 0.78, baseRadius, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xdffcf9,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, y, z);
+    ring.userData = { phase, baseOpacity: 0.55 };
+    parent.add(ring);
+    waterRipples.push(ring);
+  }
+  addWaterRipple(islandGroup, 0, 0.605, 0, 0.95, 0);
+  addWaterRipple(islandGroup, 0, 0.605, 0, 1.35, 1.6);
+
   // Stone Promenade Curb Ring around Central Square
   const promenadeCurb = new THREE.Mesh(
     new THREE.TorusGeometry(4.2, 0.14, 8, 32),
@@ -677,6 +714,8 @@ export function buildShirazIsland(textures, nightGlowTargets) {
   const springPool = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.25, 0.22, 18), canalMat);
   springPool.position.set(-34.9, 0.31, -0.78);
   springGroup.add(springPool);
+  addWaterRipple(springGroup, -34.9, 0.435, -0.78, 1.15, 0.8);
+  addWaterRipple(springGroup, -34.9, 0.435, -0.78, 1.55, 2.4);
 
   [
     [-36.5, 0.85, -0.78, 1.35, 1.05],
@@ -1113,6 +1152,8 @@ export function buildShirazIsland(textures, nightGlowTargets) {
   islandGroup.add(winterSnowDriftsMesh);
   seasonalFoliageMaterials.winterSnowDriftsMesh = winterSnowDriftsMesh;
 
+  addWaterRipple(islandGroup, 37.35, 0.44, 0.8, 0.9, 1.2);
+
   return {
     islandGroup,
     floatingShards,
@@ -1122,5 +1163,6 @@ export function buildShirazIsland(textures, nightGlowTargets) {
     fountainCrown,
     riverFloats,
     riverWaterTex,
+    waterRipples,
   };
 }

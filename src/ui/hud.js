@@ -22,6 +22,13 @@ export function createHudController({
   onToggleWalkMode,
   onToggleSound,
   onToggleTourMode,
+  onToggleAutoTour = null,
+  onStepAutoTour = null,
+  onToggleAutoTourPause = null,
+  onTogglePhotoMode = null,
+  onCapturePhoto = null,
+  onBuildShareUrl = null,
+  onTouchMove = null,
   onOpenMainMenu,
 }) {
   const allStops = [OVERVIEW_VIEW, ...LANDMARKS];
@@ -37,6 +44,28 @@ export function createHudController({
   const btnOverview = document.getElementById('btn-overview');
   const btnTourMode = document.getElementById('btn-tour-mode');
   const tourModeLabel = document.getElementById('tour-mode-label');
+  const btnAutoTour = document.getElementById('btn-auto-tour');
+  const autoTourLabel = document.getElementById('auto-tour-label');
+  const btnPhotoMode = document.getElementById('btn-photo-mode');
+  const photoModeBar = document.getElementById('photo-mode-bar');
+  const btnCapturePhoto = document.getElementById('btn-capture-photo');
+  const btnPhotoCopyLink = document.getElementById('btn-photo-copy-link');
+  const btnExitPhoto = document.getElementById('btn-exit-photo');
+  const btnCardShare = document.getElementById('btn-card-share');
+  const cinematicBanner = document.getElementById('cinematic-banner');
+  const cinematicStep = document.getElementById('cinematic-step');
+  const cinematicTitle = document.getElementById('cinematic-title');
+  const cinematicSub = document.getElementById('cinematic-sub');
+  const btnCinematicPrev = document.getElementById('btn-cinematic-prev');
+  const btnCinematicPause = document.getElementById('btn-cinematic-pause');
+  const btnCinematicNext = document.getElementById('btn-cinematic-next');
+  const btnCinematicStop = document.getElementById('btn-cinematic-stop');
+  const discoveryBadge = document.getElementById('discovery-badge');
+  const filterButtons = Array.from(document.querySelectorAll('.filter-pill'));
+  const landmarkSearchInput = document.getElementById('landmark-search');
+  const walkJoystickKnob = document.getElementById('walk-joystick-knob');
+  const walkJoystickPad = document.getElementById('walk-joystick-pad');
+  const hudToolbar = document.querySelector('.hud-actions[role="toolbar"]');
   const btnAtmosphere = document.getElementById('btn-atmosphere');
   const atmosphereLabel = document.getElementById('atmosphere-label');
   const btnSound = document.getElementById('btn-sound');
@@ -128,6 +157,16 @@ export function createHudController({
     } else {
       carouselSafeTop = stageHeight - 122;
     }
+    if (dialog) {
+      const topBound = Math.max(headerSafeBottom + 8, stageWidth <= 720 ? 68 : 96);
+      const bottomBound = Math.max(topBound + 200, carouselSafeTop - 10);
+      dialog.style.insetBlockStart = `${topBound}px`;
+      dialog.style.insetBlockEnd = 'auto';
+      dialog.style.maxBlockSize = `${Math.max(200, bottomBound - topBound)}px`;
+    }
+    if (cinematicBanner) {
+      cinematicBanner.style.insetBlockStart = `${headerSafeBottom + 8}px`;
+    }
     hotspotLayer.classList.toggle('is-hidden-mobile', stageWidth <= 720 && isDialogOpen());
   }
 
@@ -137,6 +176,14 @@ export function createHudController({
     syncHudViewportBounds();
     requestAnimationFrame(syncHudViewportBounds);
   });
+  window.visualViewport?.addEventListener('resize', () => {
+    syncHudViewportBounds();
+    updateHotspotPositions();
+  });
+
+  let hoveredPinId = null;
+  let pressedPin = null;
+  let lastPinTriggerAt = 0;
 
   function registerHotspotPin({
     id,
@@ -155,10 +202,60 @@ export function createHudController({
       <span class="hotspot-pin__dot" aria-hidden="true"></span>
       <span class="hotspot-pin__label">${title}</span>
     `;
-    btn.addEventListener('click', onClick);
+
+    const triggerPin = () => {
+      const now = performance.now();
+      if (now - lastPinTriggerAt < 260) return;
+      lastPinTriggerAt = now;
+      onClick();
+    };
+
+    btn.addEventListener('pointerenter', () => {
+      hoveredPinId = id;
+    });
+    btn.addEventListener('pointerleave', () => {
+      if (hoveredPinId === id) hoveredPinId = null;
+    });
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.stopPropagation();
+      hoveredPinId = id;
+      pressedPin = { id, x: e.clientX, y: e.clientY };
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        /* Ignore pointer capture errors */
+      }
+    });
+    btn.addEventListener('pointerup', (e) => {
+      e.stopPropagation();
+      const match = pressedPin && pressedPin.id === id;
+      const dist = match ? Math.hypot(e.clientX - pressedPin.x, e.clientY - pressedPin.y) : 999;
+      if (match) pressedPin = null;
+      try {
+        if (btn.hasPointerCapture(e.pointerId)) {
+          btn.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        /* Ignore pointer release errors */
+      }
+      if (match && dist <= 18) {
+        triggerPin();
+      }
+    });
+    btn.addEventListener('pointercancel', () => {
+      if (pressedPin?.id === id) pressedPin = null;
+    });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // Handle keyboard activation (Enter/Space) and fallback taps without double-firing
+      triggerPin();
+      if (e.detail > 0) btn.blur();
+    });
+
     hotspotLayer.appendChild(btn);
     hotspotButtons.set(id, btn);
-    pinPosCache.set(id, { x: -9999, y: -9999, occluded: false });
+    pinPosCache.set(id, { x: -9999, y: -9999, scale: 1, occluded: false });
     hotspotEntries.push({ id, targetId: targetId || id, isSub, btn, worldAnchor });
   }
 
@@ -184,7 +281,7 @@ export function createHudController({
   const subHotspots = [
     {
       id: 'center-plaza',
-      title: 'میدان شمسه شیراز',
+      title: 'میدان شمسه',
       worldAnchor: new THREE.Vector3(0, 3.05, 0),
       targetId: OVERVIEW_VIEW.id,
       onClick: () => onSelectOverview(),
@@ -232,13 +329,15 @@ export function createHudController({
   });
 
   function updateHotspotPositions() {
+    if (isPhotoMode || document.body.dataset.menuOpen === 'true') return;
     const width = stageWidth;
     const height = stageHeight;
     const isMobile = width <= 720;
-    const padX = isMobile ? Math.max(76, width * 0.22) : Math.min(92, width * 0.16);
-    const minY = Math.max(isMobile ? 168 : 128, headerSafeBottom + 38);
-    const maxY = Math.max(minY + 40, Math.min(height - 122, carouselSafeTop - 10));
+    const padX = isMobile ? Math.max(52, width * 0.14) : Math.min(88, width * 0.14);
+    const minY = Math.max(isMobile ? 96 : 124, headerSafeBottom + 24);
+    const maxY = Math.max(minY + 40, Math.min(height - 118, carouselSafeTop - 10));
     const dialogOpen = isDialogOpen();
+    const vvScale = window.visualViewport?.scale > 1.01 ? Math.min(3, window.visualViewport.scale) : 1;
 
     visiblePinPool.length = 0;
 
@@ -257,7 +356,16 @@ export function createHudController({
         continue;
       }
 
-      tempVec.copy(worldAnchor).project(camera);
+      const camDist = tempVec.copy(worldAnchor).distanceTo(camera.position);
+      if (isSub && camDist > 88) {
+        if (!cache.occluded) {
+          btn.classList.add('is-occluded');
+          cache.occluded = true;
+        }
+        continue;
+      }
+
+      tempVec.project(camera);
 
       const x = (tempVec.x * 0.5 + 0.5) * width;
       const y = (-tempVec.y * 0.5 + 0.5) * height;
@@ -277,25 +385,39 @@ export function createHudController({
         continue;
       }
 
+      const nearDist = isMobile ? 16 : 20;
+      const farDist = isMobile ? 88 : 112;
+      const minPinScale = isMobile ? 0.68 : 0.72;
+      const distT = Math.max(0, Math.min(1, (camDist - nearDist) / (farDist - nearDist)));
+      let pinScale = (1 - distT * (1 - minPinScale)) * (isMobile ? 0.94 : 1);
+      if (vvScale > 1) {
+        pinScale /= vvScale;
+      }
+      pinScale = Math.round(Math.max(0.45, Math.min(1.02, pinScale)) * 100) / 100;
+
       visiblePinPool.push({
         id,
         btn,
         cache,
         isSub,
+        scale: pinScale,
         x: Math.max(padX, Math.min(width - padX, x)),
         y: Math.max(minY, Math.min(maxY, y)),
       });
     }
 
-    // Light 2D collision de-overlapping so neighboring labels stay readable
+    // Light 2D collision de-overlapping scaled to current pin size so neighboring labels stay readable
     if (visiblePinPool.length > 1) {
       visiblePinPool.sort((a, b) => a.y - b.y);
-      const minDx = isMobile ? 94 : 116;
-      const minDy = isMobile ? 30 : 34;
+      const baseDx = isMobile ? 94 : 116;
+      const baseDy = isMobile ? 30 : 34;
       for (let i = 0; i < visiblePinPool.length; i++) {
         for (let j = i + 1; j < visiblePinPool.length; j++) {
           const a = visiblePinPool[i];
           const b = visiblePinPool[j];
+          const avgScale = (a.scale + b.scale) * 0.5;
+          const minDx = baseDx * avgScale;
+          const minDy = baseDy * avgScale;
           if (Math.abs(a.x - b.x) < minDx && b.y - a.y < minDy) {
             b.y = Math.min(maxY, a.y + minDy);
           }
@@ -305,6 +427,9 @@ export function createHudController({
         for (let j = i - 1; j >= 0; j--) {
           const b = visiblePinPool[i];
           const a = visiblePinPool[j];
+          const avgScale = (a.scale + b.scale) * 0.5;
+          const minDx = baseDx * avgScale;
+          const minDy = baseDy * avgScale;
           if (Math.abs(a.x - b.x) < minDx && b.y - a.y < minDy) {
             a.y = Math.max(minY, b.y - minDy);
           }
@@ -321,10 +446,19 @@ export function createHudController({
         p.btn.classList.remove('is-occluded');
         p.cache.occluded = false;
       }
-      if (Math.abs(clampedX - p.cache.x) > 0.25 || Math.abs(clampedY - p.cache.y) > 0.25) {
+      // Keep an actively hovered/pressed pin anchored in place so taps never miss mid-orbit
+      if (p.id === hoveredPinId || pressedPin?.id === p.id) {
+        continue;
+      }
+      if (
+        Math.abs(clampedX - p.cache.x) > 0.25 ||
+        Math.abs(clampedY - p.cache.y) > 0.25 ||
+        Math.abs(p.scale - p.cache.scale) > 0.015
+      ) {
         p.cache.x = clampedX;
         p.cache.y = clampedY;
-        p.btn.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0) translate(-50%, -100%)`;
+        p.cache.scale = p.scale;
+        p.btn.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0) scale(${p.scale}) translate(-50%, -100%)`;
       }
     }
   }
@@ -370,16 +504,18 @@ export function createHudController({
       cardPhoto.hidden = false;
     };
     cardPhoto.alt = landmark.title;
-    cardPhoto.src = photoSrc;
     cardPhoto.hidden = false;
     cardArtwork.hidden = true;
+    if (cardPhoto.getAttribute('src') !== photoSrc) {
+      cardPhoto.src = photoSrc;
+    }
 
     if (!isDialogOpen()) {
       dialog.show();
     }
-    stageWidth = window.innerWidth || stageWidth;
-    stageHeight = window.innerHeight || stageHeight;
-    hotspotLayer.classList.toggle('is-hidden-mobile', stageWidth <= 720);
+    dialog.scrollTop = 0;
+    syncHudViewportBounds();
+    requestAnimationFrame(syncHudViewportBounds);
   }
 
   function closeInfoCard() {
@@ -483,12 +619,21 @@ export function createHudController({
     });
   }
 
+  function getVisibleStopIndices() {
+    const indices = [];
+    for (let i = 0; i < track.children.length; i++) {
+      if (!track.children[i].hidden) indices.push(i);
+    }
+    return indices;
+  }
+
   function getNearestSlideIndex() {
     const trackRect = track.getBoundingClientRect();
     const trackCenter = trackRect.left + trackRect.width / 2;
     let bestIdx = 0;
     let bestDist = Infinity;
     Array.from(track.children).forEach((slide, i) => {
+      if (slide.hidden) return;
       const rect = slide.getBoundingClientRect();
       const slideCenter = rect.left + rect.width / 2;
       const dist = Math.abs(slideCenter - trackCenter);
@@ -545,10 +690,13 @@ export function createHudController({
     }, { passive: true });
   }
 
-  // Loop Previous / Next carousel controls seamlessly across all stops
+  // Loop Previous / Next carousel controls seamlessly across visible filtered stops
   prevBtn.addEventListener('click', () => {
+    const visible = getVisibleStopIndices();
+    if (!visible.length) return;
     const base = pendingSlideIndex ?? currentVisualIndex;
-    const targetIdx = (base - 1 + allStops.length) % allStops.length;
+    const pos = visible.indexOf(base);
+    const targetIdx = pos === -1 ? visible[visible.length - 1] : visible[(pos - 1 + visible.length) % visible.length];
     const stop = allStops[targetIdx];
     scrollCarouselToIndex(targetIdx);
     if (stop.id === OVERVIEW_VIEW.id) {
@@ -559,8 +707,11 @@ export function createHudController({
   });
 
   nextBtn.addEventListener('click', () => {
+    const visible = getVisibleStopIndices();
+    if (!visible.length) return;
     const base = pendingSlideIndex ?? currentVisualIndex;
-    const targetIdx = (base + 1) % allStops.length;
+    const pos = visible.indexOf(base);
+    const targetIdx = pos === -1 ? visible[0] : visible[(pos + 1) % visible.length];
     const stop = allStops[targetIdx];
     scrollCarouselToIndex(targetIdx);
     if (stop.id === OVERVIEW_VIEW.id) {
@@ -890,6 +1041,11 @@ export function createHudController({
       btn.classList.toggle('is-active', stopId !== OVERVIEW_VIEW.id && targetId === stopId);
     });
 
+    // Track visited landmarks
+    if (stopId !== OVERVIEW_VIEW.id) {
+      markLandmarkVisited(stopId);
+    }
+
     // Update carousel chip highlight & marker
     const idx = allStops.findIndex((s) => s.id === stopId);
     allStops.forEach((stop) => {
@@ -898,7 +1054,7 @@ export function createHudController({
         chip.setAttribute('aria-current', stop.id === stopId ? 'true' : 'false');
       }
     });
-    if (idx !== -1) {
+    if (idx !== -1 && track.children[idx] && !track.children[idx].hidden) {
       scrollCarouselToIndex(idx);
     }
 
@@ -915,6 +1071,578 @@ export function createHudController({
         openInfoCard(landmark);
       }
     }
+  }
+
+  // =========================================================================
+  // 5. Toolbar Roving Tabindex Fallback, Discovery Filter, Photo, Auto-Tour, Copy Link & Multi-Touch Joystick
+  // =========================================================================
+  if (hudToolbar && !('focusGroup' in HTMLElement.prototype)) {
+    const items = Array.from(hudToolbar.querySelectorAll('button'));
+    items.forEach((b, i) => {
+      b.tabIndex = i === 0 ? 0 : -1;
+    });
+    hudToolbar.addEventListener('focusin', ({ target }) => {
+      if (items.includes(target)) {
+        items.forEach((b) => {
+          b.tabIndex = b === target ? 0 : -1;
+        });
+      }
+    });
+    hudToolbar.addEventListener('keydown', (e) => {
+      const curIdx = items.indexOf(document.activeElement);
+      if (curIdx === -1) return;
+      const rtl = getComputedStyle(hudToolbar).direction === 'rtl';
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (curIdx + (rtl ? -1 : 1) + items.length) % items.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (curIdx + (rtl ? 1 : -1) + items.length) % items.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = items.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        items[nextIdx].focus();
+      }
+    });
+  }
+
+  // Visited Landmark Discovery Tracker
+  const visitedIds = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem('shiraz-visited-landmarks') || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach((id) => {
+        if (LANDMARKS.some((l) => l.id === id)) visitedIds.add(id);
+      });
+    }
+  } catch {
+    /* Ignore storage errors */
+  }
+
+  function updateDiscoveryBadge() {
+    if (discoveryBadge) {
+      discoveryBadge.textContent = `✦ کشف‌شده: ${toPersianDigits(visitedIds.size)} از ${toPersianDigits(LANDMARKS.length)}`;
+    }
+  }
+
+  function markLandmarkVisited(id) {
+    if (!LANDMARKS.some((l) => l.id === id)) return;
+    if (!visitedIds.has(id)) {
+      visitedIds.add(id);
+      try {
+        localStorage.setItem('shiraz-visited-landmarks', JSON.stringify([...visitedIds]));
+      } catch {
+        /* Ignore storage errors */
+      }
+      updateDiscoveryBadge();
+    }
+    slideButtons.get(id)?.classList.add('is-visited');
+  }
+
+  visitedIds.forEach((id) => {
+    slideButtons.get(id)?.classList.add('is-visited');
+  });
+  updateDiscoveryBadge();
+
+  // Carousel Category Filter & Live Search
+  let activeCategory = 'all';
+  let searchQuery = '';
+
+  function normalizeFa(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .trim();
+  }
+
+  function applyCarouselFilter() {
+    const q = normalizeFa(searchQuery);
+    let visibleCount = 0;
+    allStops.forEach((stop, i) => {
+      const slide = track.children[i];
+      const marker = markerButtons[i];
+      let show = true;
+      if (stop.id === OVERVIEW_VIEW.id) {
+        show = activeCategory === 'all' && (!q || normalizeFa(stop.title).includes(q));
+      } else {
+        const catOk = activeCategory === 'all' || stop.category === activeCategory;
+        const textOk =
+          !q ||
+          normalizeFa(stop.title).includes(q) ||
+          normalizeFa(stop.subtitle).includes(q) ||
+          normalizeFa(stop.era).includes(q);
+        show = catOk && textOk;
+      }
+      if (slide) slide.hidden = !show;
+      if (marker) marker.hidden = !show;
+      if (show) visibleCount++;
+    });
+    if (carouselStatus) {
+      carouselStatus.textContent = `${toPersianDigits(visibleCount)} مورد نمایش داده می‌شود`;
+    }
+    requestAnimationFrame(syncHudViewportBounds);
+  }
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.category || 'all';
+      filterButtons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      applyCarouselFilter();
+    });
+  });
+
+  if (landmarkSearchInput) {
+    landmarkSearchInput.addEventListener('input', () => {
+      searchQuery = landmarkSearchInput.value;
+      applyCarouselFilter();
+    });
+  }
+
+  // Copy Deep-Link Helper (modern-web-guidance copy-button pattern)
+  const copyTimers = new WeakMap();
+  let lastCopyAnnouncement = '';
+
+  function legacyCopyText(text) {
+    const prevFocus = document.activeElement;
+    const host = isDialogOpen() ? dialog : document.body;
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;font-size:16px;opacity:0';
+    host.append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    field.setSelectionRange(0, text.length);
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      prevFocus?.focus?.({ preventScroll: true });
+    }
+  }
+
+  function reportCopyStatus(button, ok) {
+    const tip = button.nextElementSibling;
+    window.clearTimeout(copyTimers.get(button));
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+    let msg = ok ? 'کپی شد' : 'کپی نشد';
+    if (msg === lastCopyAnnouncement) msg += '\u00A0';
+    lastCopyAnnouncement = msg;
+    if (tip) tip.textContent = '';
+    void button.offsetWidth;
+    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    requestAnimationFrame(() => {
+      if (tip) tip.textContent = msg;
+    });
+    copyTimers.set(
+      button,
+      window.setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (tip) tip.textContent = '';
+      }, 2200)
+    );
+  }
+
+  async function handleCopyShareLink(button) {
+    const url = onBuildShareUrl?.(activeStopId) || window.location.href;
+    let copied = false;
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      copied = legacyCopyText(url);
+    }
+    if (!copied && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: document.title, url });
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        window.prompt('لینک مستقیم را کپی کنید:', url);
+      } catch {
+        /* Ignore prompt block */
+      }
+    }
+    reportCopyStatus(button, copied);
+  }
+
+  if (btnCardShare) {
+    btnCardShare.addEventListener('click', () => handleCopyShareLink(btnCardShare));
+  }
+  if (btnPhotoCopyLink) {
+    btnPhotoCopyLink.addEventListener('click', () => handleCopyShareLink(btnPhotoCopyLink));
+  }
+
+  // Photo / Postcard Mode
+  let isPhotoMode = false;
+  function setPhotoMode(enabled) {
+    isPhotoMode = Boolean(enabled);
+    document.body.dataset.photoMode = String(isPhotoMode);
+    if (photoModeBar) photoModeBar.hidden = !isPhotoMode;
+    if (btnPhotoMode) btnPhotoMode.setAttribute('aria-pressed', String(isPhotoMode));
+    if (isPhotoMode) {
+      closeInfoCard();
+      sceneAnnouncer.textContent = 'حالت عکاسی فعال شد؛ برای خروج کلید H را بزنید';
+    } else {
+      sceneAnnouncer.textContent = 'منوها دوباره نمایش داده شدند';
+      updateHotspotPositions();
+    }
+    onTogglePhotoMode?.(isPhotoMode);
+  }
+
+  if (btnPhotoMode) btnPhotoMode.addEventListener('click', () => setPhotoMode(!isPhotoMode));
+  if (btnExitPhoto) btnExitPhoto.addEventListener('click', () => setPhotoMode(false));
+  if (btnCapturePhoto) {
+    btnCapturePhoto.addEventListener('click', () => {
+      onCapturePhoto?.(activeStopId);
+      sceneAnnouncer.textContent = 'تصویر با کیفیت بالا ذخیره شد';
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (document.body.dataset.menuOpen === 'true') return;
+    if (e.target.closest('input, textarea, select, dialog[open]:modal')) return;
+    if (e.key.toLowerCase() === 'h' || e.code === 'KeyH') {
+      setPhotoMode(!isPhotoMode);
+    } else if (e.key === 'Escape' && isPhotoMode) {
+      setPhotoMode(false);
+    }
+  });
+
+  // Cinematic Auto-Tour Controls
+  function syncAutoTourUI({ active = false, paused = false, landmark = null, stepIndex = 0, total = 15 } = {}) {
+    if (btnAutoTour) {
+      btnAutoTour.setAttribute('aria-pressed', String(active));
+    }
+    if (autoTourLabel) {
+      autoTourLabel.textContent = active ? 'توقف پخش' : 'پخش خودکار';
+    }
+    if (cinematicBanner) {
+      cinematicBanner.hidden = !active;
+      if (active) syncHudViewportBounds();
+    }
+    if (active && landmark) {
+      if (cinematicStep) {
+        cinematicStep.textContent = `${toPersianDigits(stepIndex + 1)} از ${toPersianDigits(total)}`;
+      }
+      if (cinematicTitle) cinematicTitle.textContent = landmark.title;
+      if (cinematicSub) cinematicSub.textContent = landmark.subtitle;
+    }
+    if (btnCinematicPause) {
+      btnCinematicPause.textContent = paused ? 'ادامه' : 'مکث';
+    }
+  }
+
+  if (btnAutoTour) {
+    btnAutoTour.addEventListener('click', () => onToggleAutoTour?.());
+  }
+  if (btnCinematicPause) {
+    btnCinematicPause.addEventListener('click', () => onToggleAutoTourPause?.());
+  }
+  if (btnCinematicPrev) {
+    btnCinematicPrev.addEventListener('click', () => onStepAutoTour?.(-1));
+  }
+  if (btnCinematicNext) {
+    btnCinematicNext.addEventListener('click', () => onStepAutoTour?.(1));
+  }
+  if (btnCinematicStop) {
+    btnCinematicStop.addEventListener('click', () => onToggleAutoTour?.());
+  }
+
+  // Virtual Touch Joystick for Walk Mode (Independent Multi-Touch Pointer Capture + Simultaneous Camera Look)
+  if (walkJoystickKnob && walkJoystickPad) {
+    let joyMoveX = 0;
+    let joyMoveY = 0;
+    let joyElev = 0;
+    let stickPointerId = null;
+    const maxRadius = 32;
+
+    const emitJoystick = () => {
+      onTouchMove?.(joyMoveX, joyMoveY, joyElev);
+    };
+
+    const resetJoystickStick = (e) => {
+      if (e && stickPointerId !== null && e.pointerId !== undefined && e.pointerId !== stickPointerId) return;
+      stickPointerId = null;
+      joyMoveX = 0;
+      joyMoveY = 0;
+      walkJoystickKnob.classList.remove('dragging');
+      walkJoystickKnob.style.transform = '';
+      emitJoystick();
+    };
+
+    const updateStickFromPointer = (clientX, clientY) => {
+      const rect = walkJoystickPad.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        const ratio = maxRadius / dist;
+        dx *= ratio;
+        dy *= ratio;
+      }
+      walkJoystickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      joyMoveX = dx / maxRadius;
+      joyMoveY = -dy / maxRadius;
+      emitJoystick();
+    };
+
+    const startStickCapture = (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.joystick-nudge')) return;
+      if (stickPointerId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stickPointerId = e.pointerId;
+      walkJoystickKnob.classList.add('dragging');
+      try {
+        walkJoystickKnob.setPointerCapture(e.pointerId);
+      } catch {
+        /* Fallback to pad capture if needed */
+      }
+      updateStickFromPointer(e.clientX, e.clientY);
+    };
+
+    walkJoystickKnob.addEventListener('pointerdown', startStickCapture);
+    walkJoystickPad.addEventListener('pointerdown', startStickCapture);
+
+    walkJoystickKnob.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== stickPointerId) return;
+      e.stopPropagation();
+      updateStickFromPointer(e.clientX, e.clientY);
+    });
+
+    walkJoystickKnob.addEventListener('pointerup', resetJoystickStick);
+    walkJoystickKnob.addEventListener('lostpointercapture', resetJoystickStick);
+    walkJoystickKnob.addEventListener('pointercancel', resetJoystickStick);
+
+    walkJoystickPad.querySelectorAll('.joystick-nudge').forEach((btn) => {
+      const mx = Number(btn.dataset.moveX) || 0;
+      const my = Number(btn.dataset.moveY) || 0;
+      let btnPointerId = null;
+      const startNudge = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        btnPointerId = e.pointerId;
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          /* Ignore capture errors */
+        }
+        joyMoveX = mx;
+        joyMoveY = my;
+        emitJoystick();
+      };
+      const stopNudge = (e) => {
+        if (btnPointerId !== null && e.pointerId !== btnPointerId) return;
+        btnPointerId = null;
+        joyMoveX = 0;
+        joyMoveY = 0;
+        emitJoystick();
+      };
+      btn.addEventListener('pointerdown', startNudge);
+      btn.addEventListener('pointerup', stopNudge);
+      btn.addEventListener('lostpointercapture', stopNudge);
+      btn.addEventListener('pointercancel', stopNudge);
+    });
+
+    document.querySelectorAll('.walk-elev-btn').forEach((btn) => {
+      const evDir = Number(btn.dataset.elev) || 0;
+      let elevPointerId = null;
+      const startElev = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        elevPointerId = e.pointerId;
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          /* Ignore capture errors */
+        }
+        joyElev = evDir;
+        emitJoystick();
+      };
+      const stopElev = (e) => {
+        if (elevPointerId !== null && e.pointerId !== elevPointerId) return;
+        elevPointerId = null;
+        joyElev = 0;
+        emitJoystick();
+      };
+      btn.addEventListener('pointerdown', startElev);
+      btn.addEventListener('pointerup', stopElev);
+      btn.addEventListener('lostpointercapture', stopElev);
+      btn.addEventListener('pointercancel', stopElev);
+    });
+  }
+
+  // Mobile Hamburger Navigation Drawer (Sidebar/Bar on >720px, Top-Layer Swipeable Drawer on <=720px)
+  const btnMobileDrawer = document.getElementById('btn-mobile-drawer');
+  const btnMobileDrawerClose = document.getElementById('btn-mobile-drawer-close');
+  const hudDrawer = document.getElementById('hud-tools-drawer');
+  const drawerScroller = hudDrawer?.querySelector('.hud-drawer__scroller');
+  const drawerSheet = hudDrawer?.querySelector('.hud-drawer__sheet');
+  const drawerTimeSlot = document.getElementById('drawer-time-slot');
+  const topSubHud = document.getElementById('top-sub-hud');
+  const timePill = document.getElementById('time-pill');
+  const drawerInertTargets = [
+    document.getElementById('scene-stage'),
+    document.getElementById('corner-clock'),
+    document.getElementById('landmark-carousel'),
+    document.getElementById('walk-joystick'),
+    document.getElementById('cinematic-banner'),
+    document.querySelector('.hud-brand-group'),
+    topSubHud,
+  ].filter(Boolean);
+
+  const mobileDrawerMq = window.matchMedia('(max-width: 720px)');
+  let isOpeningDrawer = false;
+
+  function setBackgroundInert(inertVal) {
+    drawerInertTargets.forEach((el) => {
+      el.inert = inertVal;
+    });
+  }
+
+  function onMobileDrawerClosed() {
+    if (!hudDrawer || !hudDrawer.hasAttribute('aria-modal')) return;
+    isOpeningDrawer = false;
+    if (hudDrawer.matches(':popover-open')) {
+      hudDrawer.hidePopover();
+    }
+    setBackgroundInert(false);
+    hudDrawer.removeAttribute('aria-modal');
+    btnMobileDrawer?.setAttribute('aria-expanded', 'false');
+    btnMobileDrawer?.focus({ preventScroll: true });
+    syncHudViewportBounds();
+  }
+
+  async function openMobileDrawer() {
+    if (!hudDrawer || !drawerScroller || !mobileDrawerMq.matches) return;
+    isOpeningDrawer = true;
+    if (!hudDrawer.hasAttribute('popover')) {
+      hudDrawer.setAttribute('popover', 'manual');
+      hudDrawer.setAttribute('role', 'dialog');
+      hudDrawer.setAttribute('aria-label', 'منوی ابزارهای شیراز');
+    }
+    hudDrawer.showPopover();
+    setBackgroundInert(true);
+    hudDrawer.setAttribute('aria-modal', 'true');
+    btnMobileDrawer?.setAttribute('aria-expanded', 'true');
+
+    if (!CSS.supports('scroll-initial-target', 'nearest')) {
+      drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'instant' });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    drawerScroller.scrollTo({ left: 0, behavior: 'auto' });
+    window.setTimeout(() => {
+      isOpeningDrawer = false;
+    }, 350);
+  }
+
+  function closeMobileDrawer() {
+    if (!hudDrawer || !drawerScroller || !hudDrawer.hasAttribute('aria-modal')) return;
+    drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'auto' });
+  }
+
+  function syncMobileDrawerMode() {
+    if (!hudDrawer) return;
+    if (mobileDrawerMq.matches) {
+      hudDrawer.setAttribute('role', 'dialog');
+      hudDrawer.setAttribute('popover', 'manual');
+      hudDrawer.setAttribute('aria-label', 'منوی ابزارهای شیراز');
+      if (drawerTimeSlot && timePill && !drawerTimeSlot.contains(timePill)) {
+        drawerTimeSlot.appendChild(timePill);
+      }
+    } else {
+      if (hudDrawer.hasAttribute('aria-modal')) {
+        if (hudDrawer.matches(':popover-open')) {
+          hudDrawer.hidePopover();
+        }
+        setBackgroundInert(false);
+        hudDrawer.removeAttribute('aria-modal');
+        btnMobileDrawer?.setAttribute('aria-expanded', 'false');
+      }
+      hudDrawer.removeAttribute('popover');
+      hudDrawer.removeAttribute('role');
+      hudDrawer.removeAttribute('aria-label');
+      if (topSubHud && timePill && !topSubHud.contains(timePill)) {
+        topSubHud.prepend(timePill);
+      }
+    }
+    requestAnimationFrame(syncHudViewportBounds);
+  }
+
+  if (hudDrawer && drawerScroller && drawerSheet) {
+    const visibleThreshold = Math.min(0.05, 1 / Math.max(320, window.innerWidth));
+    const drawerObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (!entry) return;
+        if (!isOpeningDrawer && entry.intersectionRatio < visibleThreshold) {
+          onMobileDrawerClosed();
+        } else if (entry.intersectionRatio >= 0.99 && hudDrawer.hasAttribute('aria-modal')) {
+          isOpeningDrawer = false;
+          btnMobileDrawer?.setAttribute('aria-expanded', 'true');
+        }
+      },
+      { root: hudDrawer, threshold: [visibleThreshold, 1] }
+    );
+    drawerObserver.observe(drawerSheet);
+
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      drawerScroller.addEventListener(
+        'scroll',
+        () => {
+          const w = Math.max(1, drawerSheet.offsetWidth);
+          const ratio = Math.max(0, Math.min(1, 1 - drawerScroller.scrollLeft / w));
+          hudDrawer.style.setProperty('--drawer-backdrop', ratio.toFixed(3));
+        },
+        { passive: true }
+      );
+    }
+
+    btnMobileDrawer?.addEventListener('click', openMobileDrawer);
+    btnMobileDrawerClose?.addEventListener('click', closeMobileDrawer);
+    hudDrawer.addEventListener('click', (event) => {
+      if (!drawerSheet.contains(event.target)) {
+        closeMobileDrawer();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && hudDrawer.hasAttribute('aria-modal')) {
+        closeMobileDrawer();
+      }
+    });
+
+    // Close drawer cleanly when activating mode/modal buttons inside it on mobile
+    ['btn-fal', 'btn-walk', 'btn-tour-mode', 'btn-auto-tour', 'btn-photo-mode', 'btn-main-menu'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        if (mobileDrawerMq.matches && hudDrawer.hasAttribute('aria-modal')) {
+          closeMobileDrawer();
+        }
+      });
+    });
+
+    if (typeof mobileDrawerMq.addEventListener === 'function') {
+      mobileDrawerMq.addEventListener('change', syncMobileDrawerMode);
+    } else if (typeof mobileDrawerMq.addListener === 'function') {
+      mobileDrawerMq.addListener(syncMobileDrawerMode);
+    }
+    syncMobileDrawerMode();
   }
 
   // Blur non-dialog buttons after pointer clicks so Spacebar free-roam never re-triggers them
@@ -936,5 +1664,7 @@ export function createHudController({
     syncInteractionModeUI,
     syncSeasonUI,
     syncAudioUI,
+    syncAutoTourUI,
+    setPhotoMode,
   };
 }
