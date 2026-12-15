@@ -507,6 +507,7 @@ async function initShirazExperience({
     onToggleAutoTourPause: toggleAutoTourPause,
     onCapturePhoto: capturePngSnapshot,
     onBuildShareUrl: buildShareUrl,
+    onPlayFalChime: () => audio.playFalChime(),
     onTouchMove: (mx, my, elev) => cameraController.setTouchMoveInput(mx, my, elev),
     onOpenMainMenu: () => {
       stopAutoTour();

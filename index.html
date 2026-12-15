@@ -286,7 +286,7 @@
         </p>
         <ul class="menu-about__list">
           <li><strong>چهار فصل زنده:</strong> بهار نارنج، تابستان زرین، پاییز زرین و زمستان برفی با تغییر چشمگیر رنگ‌ها، پوشش گیاهی و آب‌وهوا.</li>
-          <li><strong>آیین‌ها و نوای شیراز:</strong> سفره هفت‌سین نوروز، شب شعر حافظیه، آتش‌بازی، سمفونی ایرانی و پیانوی شبانه.</li>
+          <li><strong>آیین‌ها و نوای شیراز:</strong> سفره هفت‌سین نوروز، شب شعر حافظیه، آتش‌بازی، پیانو بی‌کلام، سمفونی و سازهای سنتی.</li>
           <li><strong>حرکت آزاد و قدم‌زدن:</strong> چرخش و زوم با ماوس، حرکت روان با `W A S D` یا کلیدهای جهت‌دار (`E / Space` بالا، `Q / C` پایین، `Shift` سرعت بیشتر).</li>
         </ul>
         <div class="menu-about__creator">
@@ -340,8 +340,9 @@
             <span>نوای همراه هنگام ورود</span>
             <select id="setting-audio" class="menu-select">
               <option value="off">خاموش (بی‌صدا)</option>
-              <option value="symphony">سمفونی ایرانی</option>
-              <option value="piano">پیانوی شبانه</option>
+              <option value="piano">پیانو بی‌کلام</option>
+              <option value="symphony">سمفونی</option>
+              <option value="traditional">سازهای سنتی (شجریان بی‌کلام)</option>
               <option value="nature">طبیعت شیراز (رودخانه، آبشار و پرندگان)</option>
             </select>
           </label>
@@ -590,13 +591,13 @@
           <span id="atmosphere-label" class="hud-pill__label">بامدادِ بهاری</span>
         </button>
 
-        <!-- Persian Audio Track Selector (Symphony & Piano Nocturne) -->
+        <!-- Persian Audio Track Selector (Instrumental Piano, Symphony, Traditional Shajarian Ensemble, Nature) -->
         <button
           type="button"
           id="btn-sound"
           class="hud-pill"
           aria-pressed="false"
-          title="تغییر نوای شیراز: سمفونی ایرانی یا پیانوی شبانه"
+          title="انتخاب موسیقی: پیانو بی‌کلام، سمفونی، سازهای سنتی (شجریان بی‌کلام) یا طبیعت"
         >
           <span class="hud-pill__icon" aria-hidden="true">
             <svg id="sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -788,10 +789,20 @@
         </div>
       </div>
 
-      <!-- Real Landmark Photograph (with crisp SVG architectural fallback) -->
+      <!-- Multi-Photo Architectural Gallery (with crisp SVG architectural fallback) -->
       <figure class="info-card__media">
-        <div id="card-artwork" class="info-card__artwork" aria-hidden="true" hidden></div>
-        <img id="card-photo" class="info-card__photo" alt="" loading="eager" decoding="async">
+        <div class="info-card__stage">
+          <div id="card-artwork" class="info-card__artwork" aria-hidden="true" hidden></div>
+          <img id="card-photo" class="info-card__photo" alt="" loading="eager" decoding="async">
+          <button type="button" id="btn-photo-prev" class="gallery-nav-btn gallery-nav-btn--prev" aria-label="تصویر قبلی بنا" hidden>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" id="btn-photo-next" class="gallery-nav-btn gallery-nav-btn--next" aria-label="تصویر بعدی بنا" hidden>
+            <span aria-hidden="true">‹</span>
+          </button>
+          <span id="card-photo-counter" class="gallery-counter" aria-live="polite" hidden>۱ از ۳</span>
+        </div>
+        <div id="card-photo-thumbs" class="gallery-thumbs" role="tablist" aria-label="تصاویر این بنا" hidden></div>
         <figcaption id="card-caption" class="info-card__caption"></figcaption>
       </figure>
 
@@ -890,7 +901,10 @@
   <dialog id="fal-dialog" class="fal-dialog" closedby="any" aria-labelledby="fal-title">
     <div class="fal-dialog__chrome">
       <div class="fal-dialog__head">
-        <span id="fal-ghazal-num" class="info-card__badge">دیوان حافظ شیرازی</span>
+        <div class="fal-dialog__badges">
+          <span id="fal-ghazal-num" class="info-card__badge">دیوان حافظ شیرازی</span>
+          <span id="fal-mood-badge" class="fal-mood-badge" hidden></span>
+        </div>
         <button type="button" id="btn-close-fal" class="icon-close-btn" aria-label="بستن پنجره فال حافظ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/>
@@ -898,25 +912,46 @@
           </svg>
         </button>
       </div>
-      <h1 id="fal-title" class="fal-dialog__title">نیت کنید و فالِ لسان‌الغیب بخوانید</h1>
+      <h1 id="fal-title" class="fal-dialog__title">نیت کنید و فالِ لسان‌الغیب بگشایید</h1>
 
-      <!-- Stage 1: Intention Before Revealing the Poem -->
+      <!-- Stage 1: Authentic Prayer & Tactile Divan Book Selection -->
       <div id="fal-stage-intent" class="fal-intent">
         <div class="fal-intent__emblem" aria-hidden="true">❖</div>
-        <p class="fal-intent__prompt">
-          لحظه‌ای درنگ کنید، چشم‌ها را ببندید و آرزوی خود را در دل نیت کنید؛ سپس برای گشودن فال روی دکمه زیر بزنید.
+        <p class="fal-prayer">
+          «ای حافظِ شیرازی، تو محرمِ هر رازی؛ تو را به خدا و به شاخِ نباتت قسم می‌دهم که هر چه صلاح و مصلحت می‌بینی برایم آشکار و آرزویم را برآورده ساز.»
         </p>
-        <button type="button" id="btn-commit-intent" class="card-nav-btn card-nav-btn--primary fal-intent__cta" autofocus>
-          <span>نیت کردم و گشودن فال</span>
-          <span aria-hidden="true">❖</span>
+        <input
+          type="text"
+          id="fal-intent-input"
+          class="fal-intent-input"
+          maxlength="90"
+          placeholder="نیت قلبی خود را بنویسید یا در دل نگه دارید (اختیاری)..."
+          aria-label="نوشتن نیت قلبی برای فال حافظ"
+        >
+        <button type="button" id="btn-commit-intent" class="fal-book-cover" autofocus>
+          <span class="fal-book-cover__inner">
+            <span class="fal-book-cover__kicker">✦ دیوان خواجه شمس‌الدین محمد حافظ ✦</span>
+            <span class="fal-book-cover__cta">دست روی دیوان بگذارید و فال بگشایید ←</span>
+          </span>
         </button>
       </div>
 
-      <!-- Stage 2: Drawn Ghazal & Interpretation -->
+      <!-- Stage 2: Illuminated Parchment Page with Multi-Bayt Poem, Witness Verse & Guidance -->
       <div id="fal-stage-result" class="fal-result" hidden>
-        <blockquote id="fal-couplet" class="fal-dialog__couplet"></blockquote>
-        <p id="fal-interpretation" class="fal-dialog__interp"></p>
+        <p id="fal-user-wish" class="fal-user-wish" hidden></p>
+        <div id="fal-book-page" class="fal-book-page">
+          <blockquote id="fal-couplet" class="fal-dialog__couplet"></blockquote>
+          <div class="fal-witness-box">
+            <span class="fal-witness-box__label">✦ شاهدِ فال:</span>
+            <p id="fal-witness" class="fal-witness-box__verse"></p>
+          </div>
+          <p id="fal-interpretation" class="fal-dialog__interp"></p>
+          <p id="fal-advice" class="fal-advice"></p>
+        </div>
         <div class="fal-dialog__actions">
+          <button type="button" id="btn-copy-fal" class="card-nav-btn">
+            <span>کپی متن فال</span>
+          </button>
           <button type="button" id="btn-reset-intent" class="card-nav-btn">
             <span>نیت جدید</span>
           </button>

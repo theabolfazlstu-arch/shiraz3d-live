@@ -28,6 +28,7 @@ export function createHudController({
   onTogglePhotoMode = null,
   onCapturePhoto = null,
   onBuildShareUrl = null,
+  onPlayFalChime = null,
   onTouchMove = null,
   onOpenMainMenu,
 }) {
@@ -79,11 +80,18 @@ export function createHudController({
   const btnCommitIntent = document.getElementById('btn-commit-intent');
   const btnResetIntent = document.getElementById('btn-reset-intent');
   const btnDrawFal = document.getElementById('btn-draw-fal');
+  const btnCopyFal = document.getElementById('btn-copy-fal');
   const falStageIntent = document.getElementById('fal-stage-intent');
   const falStageResult = document.getElementById('fal-stage-result');
   const falGhazalNum = document.getElementById('fal-ghazal-num');
+  const falMoodBadge = document.getElementById('fal-mood-badge');
+  const falIntentInput = document.getElementById('fal-intent-input');
+  const falUserWish = document.getElementById('fal-user-wish');
+  const falBookPage = document.getElementById('fal-book-page');
   const falCouplet = document.getElementById('fal-couplet');
+  const falWitness = document.getElementById('fal-witness');
   const falInterpretation = document.getElementById('fal-interpretation');
+  const falAdvice = document.getElementById('fal-advice');
   const btnSeason = document.getElementById('btn-season');
   const seasonLabel = document.getElementById('season-label');
   const btnRain = document.getElementById('btn-rain');
@@ -104,6 +112,10 @@ export function createHudController({
   const cardOrder = document.getElementById('card-order');
   const cardArtwork = document.getElementById('card-artwork');
   const cardPhoto = document.getElementById('card-photo');
+  const btnPhotoPrev = document.getElementById('btn-photo-prev');
+  const btnPhotoNext = document.getElementById('btn-photo-next');
+  const cardPhotoCounter = document.getElementById('card-photo-counter');
+  const cardPhotoThumbs = document.getElementById('card-photo-thumbs');
   const cardCaption = document.getElementById('card-caption');
   const cardTitle = document.getElementById('card-title');
   const cardSubtitle = document.getElementById('card-subtitle');
@@ -470,6 +482,53 @@ export function createHudController({
     return dialog.hasAttribute('open');
   }
 
+  let activePhotos = [];
+  let activePhotoIdx = 0;
+  let activeLandmarkTitle = '';
+
+  function renderGalleryPhoto(idx) {
+    if (!activePhotos.length) {
+      cardPhoto.hidden = true;
+      cardArtwork.hidden = false;
+      return;
+    }
+    activePhotoIdx = (idx + activePhotos.length) % activePhotos.length;
+    const item = activePhotos[activePhotoIdx];
+    cardPhoto.onerror = () => {
+      cardPhoto.hidden = true;
+      cardArtwork.hidden = false;
+    };
+    cardPhoto.onload = () => {
+      cardArtwork.hidden = true;
+      cardPhoto.hidden = false;
+    };
+    cardPhoto.alt = `${activeLandmarkTitle} — تصویر ${toPersianDigits(activePhotoIdx + 1)}`;
+    cardPhoto.hidden = false;
+    cardArtwork.hidden = true;
+    if (cardPhoto.getAttribute('src') !== item.src) {
+      cardPhoto.src = item.src;
+    }
+    if (item.caption) {
+      cardCaption.textContent = item.caption;
+    }
+    if (cardPhotoCounter) {
+      cardPhotoCounter.hidden = activePhotos.length <= 1;
+      cardPhotoCounter.textContent = `${toPersianDigits(activePhotoIdx + 1)} از ${toPersianDigits(activePhotos.length)}`;
+    }
+    if (cardPhotoThumbs) {
+      Array.from(cardPhotoThumbs.children).forEach((btn, i) => {
+        btn.setAttribute('aria-selected', String(i === activePhotoIdx));
+      });
+    }
+  }
+
+  if (btnPhotoPrev) {
+    btnPhotoPrev.addEventListener('click', () => renderGalleryPhoto(activePhotoIdx - 1));
+  }
+  if (btnPhotoNext) {
+    btnPhotoNext.addEventListener('click', () => renderGalleryPhoto(activePhotoIdx + 1));
+  }
+
   function openInfoCard(landmark) {
     cardEra.textContent = landmark.era;
     cardOrder.textContent = landmark.orderLabel;
@@ -492,23 +551,52 @@ export function createHudController({
       btnCardFal.hidden = landmark.id !== 'hafezieh';
     }
 
-    // Show real landmark photograph with graceful offline SVG fallback
-    const photoSrc = landmark.photo || `./assets/landmarks/${landmark.id}.jpg`;
+    // Build 2-3 photo architectural gallery with SVG architectural fallback
+    activeLandmarkTitle = landmark.title;
     cardArtwork.innerHTML = landmark.svgArtwork;
-    cardPhoto.onerror = () => {
-      cardPhoto.hidden = true;
-      cardArtwork.hidden = false;
-    };
-    cardPhoto.onload = () => {
-      cardArtwork.hidden = true;
-      cardPhoto.hidden = false;
-    };
-    cardPhoto.alt = landmark.title;
-    cardPhoto.hidden = false;
-    cardArtwork.hidden = true;
-    if (cardPhoto.getAttribute('src') !== photoSrc) {
-      cardPhoto.src = photoSrc;
+    const rawList =
+      Array.isArray(landmark.photos) && landmark.photos.length
+        ? landmark.photos
+        : [landmark.photo || `./assets/landmarks/${landmark.id}.jpg`];
+    activePhotos = rawList.map((entry, idx) =>
+      typeof entry === 'string'
+        ? {
+            src: entry,
+            caption: idx === 0 ? landmark.caption : `${landmark.title} — نمای ${toPersianDigits(idx + 1)}`,
+          }
+        : {
+            src: entry.src,
+            caption: entry.caption || landmark.caption,
+          }
+    );
+
+    const hasMulti = activePhotos.length > 1;
+    if (btnPhotoPrev) btnPhotoPrev.hidden = !hasMulti;
+    if (btnPhotoNext) btnPhotoNext.hidden = !hasMulti;
+    if (cardPhotoThumbs) {
+      cardPhotoThumbs.innerHTML = '';
+      cardPhotoThumbs.hidden = !hasMulti;
+      if (hasMulti) {
+        activePhotos.forEach((pItem, idx) => {
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'gallery-thumb-btn';
+          thumbBtn.setAttribute('role', 'tab');
+          thumbBtn.setAttribute('aria-selected', String(idx === 0));
+          thumbBtn.setAttribute('aria-label', `مشاهده تصویر ${toPersianDigits(idx + 1)} ${landmark.title}`);
+          const thumbImg = document.createElement('img');
+          thumbImg.src = pItem.src;
+          thumbImg.alt = '';
+          thumbImg.loading = 'eager';
+          thumbImg.decoding = 'async';
+          thumbBtn.appendChild(thumbImg);
+          thumbBtn.addEventListener('click', () => renderGalleryPhoto(idx));
+          cardPhotoThumbs.appendChild(thumbBtn);
+        });
+      }
     }
+
+    renderGalleryPhoto(0);
 
     if (!isDialogOpen()) {
       dialog.show();
@@ -788,11 +876,13 @@ export function createHudController({
     }
   }
 
-  // Fal-e Hafez Modal Logic (2-Stage: Intention First -> Drawn Ghazal)
+  // Fal-e Hafez Modal Logic (2-Stage Authentic Divan Opening Ritual)
   let lastFalIdx = -1;
+  let activeFal = null;
   function showFalIntentionStage() {
     if (falStageIntent) falStageIntent.hidden = false;
     if (falStageResult) falStageResult.hidden = true;
+    if (falMoodBadge) falMoodBadge.hidden = true;
     if (falGhazalNum) falGhazalNum.textContent = 'دیوان حافظ شیرازی';
   }
 
@@ -803,11 +893,38 @@ export function createHudController({
     }
     lastFalIdx = idx;
     const fal = HAFEZ_FALS[idx];
-    falGhazalNum.textContent = `دیوان حافظ • ${fal.ghazalNumber}`;
+    activeFal = fal;
+
+    falGhazalNum.textContent = `دیوان حافظ • ${fal.ghazalNumber}${fal.pageNumber ? ` (${fal.pageNumber})` : ''}`;
+    if (falMoodBadge && fal.mood) {
+      falMoodBadge.textContent = fal.mood;
+      falMoodBadge.hidden = false;
+    }
+    if (falUserWish) {
+      const wish = falIntentInput?.value?.trim();
+      if (wish) {
+        falUserWish.textContent = `نیت شما: «${wish}»`;
+        falUserWish.hidden = false;
+      } else {
+        falUserWish.hidden = true;
+      }
+    }
     falCouplet.textContent = fal.couplet;
+    if (falWitness) {
+      falWitness.textContent = fal.witnessCouplet || '';
+    }
     falInterpretation.textContent = fal.interpretation;
+    if (falAdvice) {
+      falAdvice.textContent = fal.advice ? `✦ پیام حافظ: ${fal.advice}` : '';
+    }
     if (falStageIntent) falStageIntent.hidden = true;
     if (falStageResult) falStageResult.hidden = false;
+    if (falBookPage) {
+      falBookPage.classList.remove('is-flipping');
+      void falBookPage.offsetWidth;
+      falBookPage.classList.add('is-flipping');
+    }
+    onPlayFalChime?.();
   }
 
   function openFalModal() {
@@ -822,6 +939,35 @@ export function createHudController({
   if (btnCommitIntent) btnCommitIntent.addEventListener('click', drawRandomFal);
   if (btnResetIntent) btnResetIntent.addEventListener('click', showFalIntentionStage);
   if (btnDrawFal) btnDrawFal.addEventListener('click', drawRandomFal);
+  if (btnCopyFal) {
+    btnCopyFal.addEventListener('click', async () => {
+      if (!activeFal) return;
+      const text = [
+        `${activeFal.ghazalNumber} (${activeFal.mood || ''})`,
+        activeFal.couplet,
+        `شاهد فال: ${activeFal.witnessCouplet || ''}`,
+        `تفسیر: ${activeFal.interpretation}`,
+        `توصیه: ${activeFal.advice || ''}`,
+      ].join('\n\n');
+      let copied = false;
+      if (window.isSecureContext && navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+      if (!copied) copied = legacyCopyText(text, falDialog);
+      const labelSpan = btnCopyFal.querySelector('span');
+      if (labelSpan) {
+        labelSpan.textContent = copied ? 'کپی شد ✓' : 'کپی نشد';
+        window.setTimeout(() => {
+          labelSpan.textContent = 'کپی متن فال';
+        }, 2000);
+      }
+    });
+  }
   if (btnCloseFal) btnCloseFal.addEventListener('click', () => falDialog.close());
 
   // Fallback light-dismiss where <dialog closedby="any"> is unsupported
@@ -1203,9 +1349,9 @@ export function createHudController({
   const copyTimers = new WeakMap();
   let lastCopyAnnouncement = '';
 
-  function legacyCopyText(text) {
+  function legacyCopyText(text, customHost = null) {
     const prevFocus = document.activeElement;
-    const host = isDialogOpen() ? dialog : document.body;
+    const host = customHost || (isDialogOpen() ? dialog : document.body);
     const field = Object.assign(document.createElement('textarea'), { value: text });
     field.setAttribute('readonly', '');
     field.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;font-size:16px;opacity:0';

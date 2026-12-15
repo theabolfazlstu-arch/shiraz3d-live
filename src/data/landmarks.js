@@ -51,6 +51,11 @@ export const LANDMARKS = [
     bestTime: 'صبح یا نزدیک غروب؛ هنگام تابش مایل روی ستون‌ها',
     feature: 'ستون‌های شیاردار سنگی و پلکان آیینی دوطرفه',
     caption: 'کاخ سنگی تخت جمشید (پارسه) با ستون‌ها و نقش‌برجسته‌های هخامنشی',
+    photos: [
+      { src: './assets/landmarks/persepolis.jpg', caption: 'نمای عمومی کاخ‌های سنگی تخت جمشید (پارسه)' },
+      { src: './assets/landmarks/persepolis-2.jpg', caption: 'ستون‌ها و بقایای تالار آپادانا در تخت جمشید' },
+      { src: './assets/landmarks/persepolis-3.jpg', caption: 'دروازه ملل و سرستون‌های سنگی هخامنشی' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#2c4e73"/>
@@ -88,6 +93,11 @@ export const LANDMARKS = [
     bestTime: 'شب‌هنگام با نورپردازی فیروزه‌ای طاق در دل کوه',
     feature: 'طاق قوسی سنگی-آجری و کاشی‌کاری کتیبه‌های قرآنی',
     caption: 'دروازه قرآن شیراز در میان تنگه کوهستانی ورودی شمال‌شرقی شهر',
+    photos: [
+      { src: './assets/landmarks/quran-gate.jpg', caption: 'طاق تاریخی دروازه قرآن و تنگ الله‌اکبر' },
+      { src: './assets/landmarks/quran-gate-2.jpg', caption: 'چشم‌انداز دروازه قرآن و شهر شیراز از تپه‌های تنگه' },
+      { src: './assets/landmarks/quran-gate-3.jpg', caption: 'نورپردازی گرم و فیروزه‌ای دروازه قرآن هنگام غروب' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#183254"/>
@@ -117,6 +127,11 @@ export const LANDMARKS = [
     bestTime: 'عصر و شب در کنار حوض ماهی و ایوان ستون‌دار',
     feature: 'ایوان ستون‌دار سپید، گنبد فیروزه‌ای و حوض ماهی کاریز',
     caption: 'سعدیه شیراز با ایوان ستون‌دار و گنبد فیروزه‌ای در میان باغ',
+    photos: [
+      { src: './assets/landmarks/saadiyeh.jpg', caption: 'ایوان سپید ستون‌دار و گنبد فیروزه‌ای آرامگاه سعدی' },
+      { src: './assets/landmarks/saadiyeh-2.jpg', caption: 'نمای باغ مصفا و رواق سعدیه شیراز' },
+      { src: './assets/landmarks/saadiyeh-3.jpg', caption: 'حیاط سرسبز و آب‌نمای پیرامون بارگاه سعدی' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#214669"/>
@@ -152,6 +167,11 @@ export const LANDMARKS = [
     bestTime: 'صبح و اردیبهشت‌ماه؛ زمان اوج عطر بهار نارنج',
     feature: 'کوشک سه‌طبقه مرکزی، جوی آب روان و نارنجستان',
     caption: 'عمارت سه‌طبقه باغ دلگشا با جوی آب و درختان نارنج',
+    photos: [
+      { src: './assets/landmarks/delgosha-garden.jpg', caption: 'کوشک سه‌طبقه باغ دلگشا و حوض مقابل عمارت' },
+      { src: './assets/landmarks/delgosha-garden-2.jpg', caption: 'باغستان نارنج و درختان کهن‌سال باغ دلگشا' },
+      { src: './assets/landmarks/delgosha-garden-3.jpg', caption: 'نمای معماری قاجاری و ایوان باغ دلگشا' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#234b66"/>
@@ -182,6 +202,11 @@ export const LANDMARKS = [
     bestTime: 'عصرهای بهاری در سایه سروها',
     feature: 'کوشک هشت‌ضلعی مرکزی و هندسه متقارن چهارباغ',
     caption: 'کوشک هشت‌ضلعی باغ جهان‌نما در تقاطع چهار جوی آب',
+    photos: [
+      { src: './assets/landmarks/jahan-nama-garden.jpg', caption: 'کوشک مرکزی هشت‌ضلعی در باغ جهان‌نما' },
+      { src: './assets/landmarks/jahan-nama-garden-2.jpg', caption: 'نمای چهارباغ، سروها و حوض باغ جهان‌نما' },
+      { src: './assets/landmarks/jahan-nama-garden-3.jpg', caption: 'فضای سبز و ایوان آجری کهن‌ترین باغ شیراز' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#1f415e"/>
@@ -210,6 +235,11 @@ export const LANDMARKS = [
     bestTime: 'صبح زود (۸:۰۰ تا ۱۰:۳۰) برای اوج رقص نور در شبستان',
     feature: 'پنجره‌های ارسی هفت‌رنگ و ستون‌های سنگی مارپیچ',
     caption: 'شبستان رنگارنگ مسجد نصیرالملک با پرتوهای نور بر قالی ایرانی',
+    photos: [
+      { src: './assets/landmarks/nasir-al-mulk.jpg', caption: 'شبستان غربی مسجد نصیرالملک با نورهای رنگین‌کمانی' },
+      { src: './assets/landmarks/nasir-al-mulk-2.jpg', caption: 'حیاط، حوض آیینه‌ای و گلدسته‌های کاشی‌کاری مسجد صورتی' },
+      { src: './assets/landmarks/nasir-al-mulk-3.jpg', caption: 'کاشی‌کاری صورتی و طاق‌های مقرنس‌کاری‌شده مسجد نصیرالملک' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#1b142d"/>
@@ -242,6 +272,11 @@ export const LANDMARKS = [
     bestTime: 'بهار هنگام شکوفایی نارنج و صبح‌های آفتابی',
     feature: 'ایوان آینه‌کاری، سقف نقاشی و حیاط درختان نارنج',
     caption: 'ایوان آینه‌کاری و حیاط پر از نارنج در عمارت نارنجستان قوام',
+    photos: [
+      { src: './assets/landmarks/narenjestan.jpg', caption: 'نمای بیرونی عمارت و حیاط نارنجستان قوام' },
+      { src: './assets/landmarks/narenjestan-2.jpg', caption: 'پنجره‌های ارسی شیشه‌رنگی و تالار داخلی نارنجستان' },
+      { src: './assets/landmarks/narenjestan-3.jpg', caption: 'باغچه نارنج، نخل‌ها و حوض مرکزی حیاط قوام' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#1e3c5c"/>
@@ -271,6 +306,11 @@ export const LANDMARKS = [
     bestTime: 'صبح و عصر؛ تماشای بازتاب کاشی‌ها در حوض حیاط',
     feature: 'پیشانی هلالی کاشی هفت‌رنگ و پنجره‌های ارسی قاجاری',
     caption: 'عمارت زینت‌الملک قوامی با پیشانی کاشی‌کاری‌شده و حوض حیاط',
+    photos: [
+      { src: './assets/landmarks/zinat-ol-molk.jpg', caption: 'نمای خانه زینت‌الملک با کاشی‌کاری هفت‌رنگ قاجاری' },
+      { src: './assets/landmarks/zinat-ol-molk-2.jpg', caption: 'مسیر باغچه و جوی آب عمارت تاریخی خاندان قوام' },
+      { src: './assets/landmarks/zinat-ol-molk-3.jpg', caption: 'سنتوری هلالی کاشی‌کاری‌شده و حیاط مجموعه قوام' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#213c5e"/>
@@ -301,6 +341,10 @@ export const LANDMARKS = [
     bestTime: 'شب‌هنگام؛ زیر نور گرم گنبد و نوای غزل‌خوانی',
     feature: 'گنبد کلاه‌فرنگی هشت‌ضلعی با کاشی‌کاری معرق',
     caption: 'بارگاه هشت‌ستونی حافظیه در میان سروهای شیراز و گلستان بهار نارنج',
+    photos: [
+      { src: './assets/landmarks/hafezieh.jpg', caption: 'سنگ مزار حافظ و سایبان هشت‌ستونی در باغ گلستان' },
+      { src: './assets/landmarks/hafezieh-2.jpg', caption: 'نمای شبانه زیر سقف معرق فیروزه‌ای و آسمان پرستاره حافظیه' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#173054"/>
@@ -336,6 +380,11 @@ export const LANDMARKS = [
     bestTime: 'شب‌هنگام؛ تلالو نور بر گنبد و آینه‌کاری ایوان',
     feature: 'گنبد عظیم فیروزه‌ای-زرین، دو گلدسته و ایوان آینه‌کاری',
     caption: 'حرم شاهچراغ با گنبد بزرگ، گلدسته‌های بلند و صحن حوض مرکزی',
+    photos: [
+      { src: './assets/landmarks/shah-cheragh.jpg', caption: 'نمای کلی گنبد، گلدسته‌ها و صحن آستان شاهچراغ' },
+      { src: './assets/landmarks/shah-cheragh-2.jpg', caption: 'سقف و قوس‌های کاشی‌کاری هندسی حرم شاهچراغ' },
+      { src: './assets/landmarks/shah-cheragh-3.jpg', caption: 'صحن وسیع، حوض مرکزی و گنبد آستان احمدی' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#102242"/>
@@ -369,6 +418,11 @@ export const LANDMARKS = [
     bestTime: 'عصر هنگام و سایه‌روشن ستون‌ها در آب استخر',
     feature: 'ایوان چهارستونی بلند، سنتوری کاشی‌کاری و استخر بزرگ',
     caption: 'کاخ دوطبقه باغ عفیف‌آباد با ستون‌های بلند و استخر مرکزی',
+    photos: [
+      { src: './assets/landmarks/afif-abad-garden.jpg', caption: 'نمای کاخ‌موزه باغ عفیف‌آباد و استخر بزرگ مقابل آن' },
+      { src: './assets/landmarks/afif-abad-garden-2.jpg', caption: 'ایوان ستون‌دار و سنتوری کاشی‌کاری باغ گلشن (عفیف‌آباد)' },
+      { src: './assets/landmarks/afif-abad-garden-3.jpg', caption: 'محوطه درختکاری و گردشگاه باغ تاریخی عفیف‌آباد' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#224468"/>
@@ -402,6 +456,11 @@ export const LANDMARKS = [
     bestTime: 'اواخر بهار و عصر هنگام؛ زمان شکوفایی بهار نارنج',
     feature: 'حوض آیینه‌ای مرکزی و عمارت سه‌طبقه کاشی‌کاری',
     caption: 'عمارت باغ ارم با حوض مرکزی و خیابان سروهای سربلند شیراز',
+    photos: [
+      { src: './assets/landmarks/eram-garden.jpg', caption: 'عمارت سه‌طبقه باغ ارم و بازتاب آن در حوض آیینه‌ای' },
+      { src: './assets/landmarks/eram-garden-2.jpg', caption: 'خیابان سروهای ناز و باغ گیاه‌شناسی ارم' },
+      { src: './assets/landmarks/eram-garden-3.jpg', caption: 'نمای سنتوری هلالی و ایوان کاشی‌کاری‌شده باغ ارم' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#284c6b"/>
@@ -432,6 +491,10 @@ export const LANDMARKS = [
     bestTime: 'بعدازظهر و شب؛ هنگام صرف چای و عطر باغ',
     feature: 'ایوان ستون‌دار نیم‌دایره‌ای و پلکان قرینه باغ',
     caption: 'عمارت شاپوری شیراز با بالکن نیم‌دایره‌ای و حوض باغ',
+    photos: [
+      { src: './assets/landmarks/shapouri-mansion.jpg', caption: 'ایوان نیم‌دایره‌ای و پلکان قرینه عمارت شاپوری' },
+      { src: './assets/landmarks/shapouri-mansion-2.jpg', caption: 'چشم‌انداز باغ، حوض فیروزه‌ای و نمای کامل عمارت شاپوری' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#224262"/>
@@ -465,6 +528,11 @@ export const LANDMARKS = [
     bestTime: 'صبح و بعدازظهر؛ سایه‌روشن ستون‌های مارپیچ شبستان',
     feature: 'شبستان ۴۸ ستون مارپیچ و گنبدهای نورگیر حمام وکیل',
     caption: 'مسجد وکیل با طاق ورودی دوگلدسته، شبستان ستون‌دار و حمام وکیل',
+    photos: [
+      { src: './assets/landmarks/vakil-mosque.jpg', caption: 'صحن، حوض سنگی و ایوان ورودی مسجد تاریخی وکیل' },
+      { src: './assets/landmarks/vakil-mosque-2.jpg', caption: 'مقرنس‌کاری و کاشی‌کاری هفت‌رنگ زیر طاق مسجد وکیل' },
+      { src: './assets/landmarks/vakil-mosque-3.jpg', caption: 'شبستان باشکوه ۴۸ ستون سنگی مارپیچ دوره زندیه' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#173457"/>
@@ -494,6 +562,11 @@ export const LANDMARKS = [
     bestTime: 'عصر و شب؛ درخشش نورهای گرم بر بافت آجرهای زندیه',
     feature: 'چهار برج آجری هندسی‌نقش و گنبدهای بازار وکیل',
     caption: 'نمای دژ آجری ارگ کریمخان زند همراه با طاق‌های بازار وکیل',
+    photos: [
+      { src: './assets/landmarks/arg-karim-khan.jpg', caption: 'برج‌ها و باروی آجری ارگ کریمخان زند' },
+      { src: './assets/landmarks/arg-karim-khan-2.jpg', caption: 'نمای جانبی دیوارها و نقوش آجری خوشته‌چینی ارگ' },
+      { src: './assets/landmarks/arg-karim-khan-3.jpg', caption: 'طاق‌های قوسی آجری بازار سنتی وکیل در مجموعه زندیه' },
+    ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
         <rect width="640" height="360" fill="#1c3659"/>

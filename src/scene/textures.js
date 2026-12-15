@@ -449,43 +449,129 @@ export function createMeadowBumpTexture() {
 }
 
 /**
- * 2K Persian Shamsa / Sunburst Tile Mosaic for Central Shiraz Plaza (کاشی‌کاری شمسه میدان مرکزی)
+ * 2K Symmetrical Persian Shamsa, Chaharbagh & Girih Mosaic Floor for Island Hemisphere
+ * (کاشی‌کاری متقارن شمسه و چهارباغ کف جزیره شیراز)
  */
 export function createShamsaPlazaTexture() {
   const { canvas, ctx } = makeCanvas(2048, 2048);
   ctx.save();
   ctx.scale(2, 2);
-  ctx.fillStyle = '#e7d0aa';
+
+  // Radial warm sandstone base gradient for seamless visual harmony
+  const baseGrad = ctx.createRadialGradient(512, 512, 40, 512, 512, 512);
+  baseGrad.addColorStop(0, '#f3e1bd');
+  baseGrad.addColorStop(0.55, '#ebd1a4');
+  baseGrad.addColorStop(1, '#dfc08d');
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, 1024, 1024);
 
   ctx.save();
   ctx.translate(512, 512);
 
-  // Outer sandstone paving rings
-  const ringRadii = [490, 420, 340, 260, 180];
-  ringRadii.forEach((rad, idx) => {
-    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(164, 124, 78, 0.35)' : 'rgba(46, 196, 182, 0.42)';
-    ctx.lineWidth = idx === 1 ? 14 : 6;
+  // 1. Symmetrical concentric stone joint circles & 32-fold radial stone masonry lines
+  const courseRadii = [120, 175, 230, 285, 340, 395, 450, 496];
+  courseRadii.forEach((rad) => {
+    ctx.strokeStyle = 'rgba(138, 100, 58, 0.22)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, rad, 0, Math.PI * 2);
     ctx.stroke();
   });
 
-  // 24-ray Persian Shamsa geometric petals
-  for (let i = 0; i < 24; i++) {
-    ctx.rotate((Math.PI * 2) / 24);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(22, 53, 99, 0.22)' : 'rgba(46, 196, 182, 0.26)';
+  ctx.strokeStyle = 'rgba(138, 100, 58, 0.16)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 32; i++) {
+    const ang = (i * Math.PI * 2) / 32;
+    const inner = i % 2 === 0 ? 120 : 230;
     ctx.beginPath();
-    ctx.moveTo(0, -170);
-    ctx.lineTo(18, -330);
-    ctx.lineTo(0, -415);
-    ctx.lineTo(-18, -330);
+    ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+    ctx.lineTo(Math.cos(ang) * 496, Math.sin(ang) * 496);
+    ctx.stroke();
+  }
+
+  // 2. Eight symmetrical Chaharbagh tile-bordered radial avenues (cardinal & diagonal axes)
+  for (let a = 0; a < 8; a++) {
+    ctx.save();
+    ctx.rotate((a * Math.PI) / 4);
+    const isCardinal = a % 2 === 0;
+    const halfW = isCardinal ? 22 : 14;
+    ctx.fillStyle = isCardinal ? 'rgba(20, 134, 124, 0.18)' : 'rgba(22, 53, 99, 0.14)';
+    ctx.fillRect(-halfW, -482, halfW * 2, 342);
+    ctx.strokeStyle = 'rgba(240, 196, 93, 0.56)';
+    ctx.lineWidth = isCardinal ? 2.6 : 1.8;
+    ctx.strokeRect(-halfW, -482, halfW * 2, 342);
+
+    // Symmetrical diamond inlays along each axis
+    for (let r = 195; r <= 445; r += 50) {
+      ctx.fillStyle = r % 100 === 95 ? 'rgba(46, 196, 182, 0.48)' : 'rgba(240, 196, 93, 0.52)';
+      ctx.beginPath();
+      ctx.moveTo(0, -r - 11);
+      ctx.lineTo(10, -r);
+      ctx.lineTo(0, -r + 11);
+      ctx.lineTo(-10, -r);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 3. Concentric ornamental Turquoise, Lapis & Gold mosaic trim rings
+  const mosaicRings = [
+    { rad: 486, width: 18, color: 'rgba(18, 49, 92, 0.72)' },
+    { rad: 470, width: 8, color: 'rgba(240, 196, 93, 0.85)' },
+    { rad: 454, width: 10, color: 'rgba(46, 196, 182, 0.68)' },
+    { rad: 342, width: 12, color: 'rgba(46, 196, 182, 0.42)' },
+    { rad: 332, width: 3, color: 'rgba(240, 196, 93, 0.65)' },
+    { rad: 232, width: 10, color: 'rgba(22, 53, 99, 0.45)' },
+    { rad: 223, width: 3, color: 'rgba(240, 196, 93, 0.7)' },
+    { rad: 152, width: 12, color: 'rgba(46, 196, 182, 0.52)' },
+  ];
+  mosaicRings.forEach(({ rad, width, color }) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Outer 32-fold jewel rosette border medallions
+  for (let i = 0; i < 32; i++) {
+    const ang = (i * Math.PI * 2) / 32;
+    const rx = Math.cos(ang) * 470;
+    const ry = Math.sin(ang) * 470;
+    ctx.fillStyle = i % 2 === 0 ? '#2ec4b6' : '#eb93a9';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Dual-tier 16-fold Royal Persian Shamsa Starburst (inner intense + outer filigree)
+  for (let i = 0; i < 16; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 16);
+
+    // Outer symmetrical petal
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(22, 53, 99, 0.28)' : 'rgba(46, 196, 182, 0.34)';
+    ctx.beginPath();
+    ctx.moveTo(0, -152);
+    ctx.quadraticCurveTo(28, -245, 0, -330);
+    ctx.quadraticCurveTo(-28, -245, 0, -152);
     ctx.closePath();
     ctx.fill();
-
-    ctx.strokeStyle = 'rgba(240, 196, 93, 0.52)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(240, 196, 93, 0.65)';
+    ctx.lineWidth = 2.2;
     ctx.stroke();
+
+    // Inner bright turquoise-gold rosette petal
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(240, 196, 93, 0.42)' : 'rgba(235, 147, 169, 0.34)';
+    ctx.beginPath();
+    ctx.moveTo(0, -76);
+    ctx.lineTo(14, -118);
+    ctx.lineTo(0, -148);
+    ctx.lineTo(-14, -118);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.restore();

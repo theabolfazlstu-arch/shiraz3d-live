@@ -375,7 +375,7 @@ export function buildShirazIsland(textures, nightGlowTargets) {
   topPlateau.receiveShadow = true;
   islandGroup.add(topPlateau);
 
-  // Inner warm Persian Shamsa mosaic plaza disc (128-segment)
+  // Inner warm symmetrical Persian Shamsa mosaic plaza disc (128-segment)
   const plazaGeo = new THREE.CylinderGeometry(28.5, 28.8, 0.14, 128);
   const plazaMat = new THREE.MeshStandardMaterial({
     map: textures.shamsaPlaza,
@@ -391,21 +391,71 @@ export function buildShirazIsland(textures, nightGlowTargets) {
   plaza.receiveShadow = true;
   islandGroup.add(plaza);
 
-  // 2. Stratified rocky floating hemisphere underside
+  // Symmetrical 16-fold ornamental Turquoise & Brass Plaza Coping Rings + Rim Medallions
+  const plazaTrimMat = new THREE.MeshStandardMaterial({
+    map: textures.turquoiseTile,
+    color: 0x3bd4c4,
+    roughness: 0.42,
+    metalness: 0.14,
+  });
+  const brassTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xeec467,
+    roughness: 0.36,
+    metalness: 0.58,
+  });
+  const innerSymRing = new THREE.Mesh(new THREE.TorusGeometry(13.8, 0.11, 8, 96), plazaTrimMat);
+  innerSymRing.rotation.x = Math.PI / 2;
+  innerSymRing.position.y = 0.285;
+  islandGroup.add(innerSymRing);
+
+  const outerPlazaTrim = new THREE.Mesh(new THREE.TorusGeometry(28.75, 0.16, 8, 128), brassTrimMat);
+  outerPlazaTrim.rotation.x = Math.PI / 2;
+  outerPlazaTrim.position.y = 0.26;
+  islandGroup.add(outerPlazaTrim);
+
+  const rimBand = new THREE.Mesh(new THREE.TorusGeometry(37.95, 0.24, 10, 128), plazaTrimMat);
+  rimBand.rotation.x = Math.PI / 2;
+  rimBand.position.y = 0.18;
+  islandGroup.add(rimBand);
+
+  const buttressStoneMat = new THREE.MeshStandardMaterial({
+    map: textures.sandstone,
+    color: 0xe3c89c,
+    roughness: 0.78,
+  });
+  for (let b = 0; b < 16; b++) {
+    const ang = (b * Math.PI * 2) / 16;
+    const mz = Math.sin(ang) * 37.9;
+    // Keep East waterfall spillway & West Zagros springhead open
+    if (Math.abs(mz) < 2.2) continue;
+    const mx = Math.cos(ang) * 37.9;
+    const pilaster = new THREE.Group();
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.78), buttressStoneMat);
+    block.castShadow = true;
+    block.receiveShadow = true;
+    const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), brassTrimMat);
+    jewel.position.y = 0.46;
+    pilaster.add(block, jewel);
+    pilaster.position.set(mx, 0.08, mz);
+    pilaster.rotation.y = -ang;
+    islandGroup.add(pilaster);
+  }
+
+  // 2. Harmonious Symmetrically Fluted Rocky Floating Hemisphere Underside
   const strataSpecs = [
-    { rTop: 36.6, rBot: 30.8, h: 4.2, y: -3.35, color: 0xb98a5c },
-    { rTop: 30.2, rBot: 21.0, h: 5.8, y: -8.1, color: 0x8e6443 },
-    { rTop: 20.4, rBot: 7.5, h: 7.4, y: -14.4, color: 0x624436 },
+    { rTop: 36.6, rBot: 30.8, h: 4.2, y: -3.35, color: 0xb98a5c, flutes: 16 },
+    { rTop: 30.2, rBot: 21.0, h: 5.8, y: -8.1, color: 0x8e6443, flutes: 16 },
+    { rTop: 20.4, rBot: 7.5, h: 7.4, y: -14.4, color: 0x624436, flutes: 8 },
   ];
 
-  strataSpecs.forEach((s, idx) => {
-    const geo = new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 28 + idx * 4);
+  strataSpecs.forEach((s) => {
+    const geo = new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 64);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
       const vz = pos.getZ(i);
       const angle = Math.atan2(vz, vx);
-      const wobble = 1 + 0.06 * Math.sin(angle * 5 + idx) + 0.04 * Math.cos(angle * 3 - idx);
+      const wobble = 1 + 0.036 * Math.cos(angle * s.flutes);
       pos.setX(i, vx * wobble);
       pos.setZ(i, vz * wobble);
     }
@@ -416,9 +466,9 @@ export function buildShirazIsland(textures, nightGlowTargets) {
       new THREE.MeshStandardMaterial({
         map: textures.sandstone,
         bumpMap: textures.sandstoneBump,
-        bumpScale: 0.06,
+        bumpScale: 0.055,
         color: s.color,
-        roughness: 0.9,
+        roughness: 0.88,
         flatShading: true,
       })
     );
@@ -428,24 +478,27 @@ export function buildShirazIsland(textures, nightGlowTargets) {
     islandGroup.add(mesh);
   });
 
-  // Floating auxiliary rock shards orbiting below the island
+  // Symmetrical Floating Astrolabe Halo & 16 Radial Crystal Shards Under the Hemisphere
+  const lowerHalo = new THREE.Mesh(new THREE.TorusGeometry(24.8, 0.22, 8, 96), brassTrimMat);
+  lowerHalo.rotation.x = Math.PI / 2;
+  lowerHalo.position.y = -6.8;
+  islandGroup.add(lowerHalo);
+
   const floatingShards = [];
   const shardMat = new THREE.MeshStandardMaterial({
-    color: 0x8f6647,
-    roughness: 0.9,
+    color: 0x99704e,
+    roughness: 0.86,
     flatShading: true,
   });
   for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * Math.PI * 2 + 0.4;
-    const dist = 25.0 + (i % 3) * 5.2;
-    const shard = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 + (i % 3) * 0.55, 0), shardMat);
-    shard.position.set(
-      Math.cos(angle) * dist,
-      -6.5 - (i % 4) * 2.1,
-      Math.sin(angle) * dist
-    );
-    shard.scale.set(1.25, 0.68, 1);
-    shard.userData = { baseY: shard.position.y, phase: i * 0.9 };
+    const angle = (i / 16) * Math.PI * 2;
+    const dist = i % 2 === 0 ? 31.2 : 26.8;
+    const yPos = i % 2 === 0 ? -6.2 : -9.4;
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(i % 2 === 0 ? 1.15 : 0.9, 0), shardMat);
+    shard.position.set(Math.cos(angle) * dist, yPos, Math.sin(angle) * dist);
+    shard.scale.set(1.15, 0.85, 1.0);
+    shard.rotation.y = -angle;
+    shard.userData = { baseY: yPos, phase: (i % 2) * Math.PI };
     islandGroup.add(shard);
     floatingShards.push(shard);
   }
