@@ -75,6 +75,8 @@ async function initShirazExperience({
 
   let graphicsQuality = initialQuality === 'balanced' ? 'balanced' : 'high';
   let customReducedMotion = false;
+  document.body.dataset.quality = graphicsQuality;
+  document.body.dataset.reducedMotion = 'false';
 
   function computePixelRatio() {
     if (graphicsQuality === 'balanced') {
@@ -595,6 +597,7 @@ async function initShirazExperience({
   async function applySpecialSettings() {
     if (settingQualityEl) {
       graphicsQuality = settingQualityEl.value === 'balanced' ? 'balanced' : 'high';
+      document.body.dataset.quality = graphicsQuality;
       renderer.setPixelRatio(computePixelRatio());
       renderer.shadowMap.enabled = graphicsQuality === 'high';
       if (renderer.shadowMap.enabled) {
@@ -604,6 +607,7 @@ async function initShirazExperience({
 
     if (settingReducedMotionEl) {
       customReducedMotion = Boolean(settingReducedMotionEl.checked);
+      document.body.dataset.reducedMotion = String(customReducedMotion);
     }
 
     if (settingSeasonEl) {
@@ -807,6 +811,10 @@ async function initShirazExperience({
   let lastClockSecond = -1;
   let lastShadowHour = -99;
   let lastSpatialUpdate = -1;
+  let lastDrawerRenderAt = -1;
+  let lastDrawerRenderHour = -99;
+  let lastDrawerRenderSeason = '';
+  let wasDrawerPaused = false;
 
   function renderLoop() {
     if (isPaused) return;
@@ -815,6 +823,40 @@ async function initShirazExperience({
     const delta = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     const motionFactor = reducedMotionQuery.matches || customReducedMotion ? 0.12 : 1;
+    const drawerAnimating = document.body.dataset.drawerAnimating === 'true';
+    const drawerOpen = document.body.dataset.drawerOpen === 'true';
+
+    // Yield 100% of mobile GPU/main-thread frames during hamburger drawer open/close transitions
+    if (drawerAnimating) {
+      wasDrawerPaused = true;
+      return;
+    }
+
+    if (drawerOpen) {
+      if (isLiveTime) {
+        const secNow = Math.floor(Date.now() / 1000);
+        if (secNow !== lastClockSecond) {
+          lastClockSecond = secNow;
+          syncToLiveClock();
+        }
+      }
+      const curHour = atmosphere.getHour();
+      const curSeason = atmosphere.getSeason();
+      const drawerStateChanged =
+        Math.abs(curHour - lastDrawerRenderHour) > 0.02 ||
+        curSeason !== lastDrawerRenderSeason ||
+        renderer.shadowMap.needsUpdate;
+      if (!drawerStateChanged && elapsed - lastDrawerRenderAt < 0.18) {
+        wasDrawerPaused = true;
+        return;
+      }
+      lastDrawerRenderAt = elapsed;
+      lastDrawerRenderHour = curHour;
+      lastDrawerRenderSeason = curSeason;
+    } else if (wasDrawerPaused) {
+      wasDrawerPaused = false;
+      hud.updateHotspotPositions();
+    }
 
     // Live Real-Time Clock tick (updates once per wall-clock second)
     if (isLiveTime) {
@@ -951,7 +993,9 @@ async function initShirazExperience({
     weatherAndFest.update(delta * motionFactor, elapsed);
     cameraController.update(delta);
     const telemetry = cameraController.getCameraTelemetry();
-    hud.updateHotspotPositions();
+    if (!drawerOpen) {
+      hud.updateHotspotPositions();
+    }
 
     if (elapsed - lastSpatialUpdate > 0.14) {
       lastSpatialUpdate = elapsed;

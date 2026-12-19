@@ -1646,16 +1646,24 @@ export function createHudController({
   const timePill = document.getElementById('time-pill');
   const drawerInertTargets = [
     document.getElementById('scene-stage'),
+    document.getElementById('hotspot-layer'),
     document.getElementById('corner-clock'),
     document.getElementById('landmark-carousel'),
     document.getElementById('walk-joystick'),
     document.getElementById('cinematic-banner'),
+    document.getElementById('photo-mode-bar'),
     document.querySelector('.hud-brand-group'),
     topSubHud,
   ].filter(Boolean);
 
   const mobileDrawerMq = window.matchMedia('(max-width: 720px)');
-  let isOpeningDrawer = false;
+  let drawerPhase = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
+  let drawerOpenSession = 0;
+  let cachedSheetWidth = 0;
+  let animReleaseTimer = 0;
+  let drawerSafetyTimer = 0;
+  let backdropRafId = 0;
+  let lastBackdropStr = '';
 
   function setBackgroundInert(inertVal) {
     drawerInertTargets.forEach((el) => {
@@ -1663,45 +1671,165 @@ export function createHudController({
     });
   }
 
-  function onMobileDrawerClosed() {
-    if (!hudDrawer || !hudDrawer.hasAttribute('aria-modal')) return;
-    isOpeningDrawer = false;
-    if (hudDrawer.matches(':popover-open')) {
+  function isDrawerMotionReduced() {
+    return (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.body.dataset.reducedMotion === 'true'
+    );
+  }
+
+  function markDrawerAnimating(durationMs) {
+    window.clearTimeout(animReleaseTimer);
+    if (durationMs <= 0) {
+      delete document.body.dataset.drawerAnimating;
+      return;
+    }
+    document.body.dataset.drawerAnimating = 'true';
+    animReleaseTimer = window.setTimeout(() => {
+      delete document.body.dataset.drawerAnimating;
+    }, durationMs);
+  }
+
+  function unlockDrawerSliderScroll() {
+    if (drawerScroller && drawerScroller.style.overflowX) {
+      drawerScroller.style.overflowX = '';
+    }
+  }
+
+  function onMobileDrawerClosed({ skipFocus = false } = {}) {
+    window.clearTimeout(drawerSafetyTimer);
+    if (drawerPhase === 'closed' && !hudDrawer?.hasAttribute('aria-modal')) return;
+    drawerOpenSession += 1;
+    drawerPhase = 'closed';
+    unlockDrawerSliderScroll();
+    hudDrawer?.classList.remove('is-pre-snap', 'is-entering');
+    delete document.body.dataset.drawerOpen;
+    delete document.body.dataset.drawerAnimating;
+    window.clearTimeout(animReleaseTimer);
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      hudDrawer?.style.setProperty('--drawer-backdrop', '0');
+      lastBackdropStr = '0';
+    }
+
+    if (hudDrawer?.matches(':popover-open')) {
       hudDrawer.hidePopover();
     }
     setBackgroundInert(false);
-    hudDrawer.removeAttribute('aria-modal');
+    hudDrawer?.removeAttribute('aria-modal');
     btnMobileDrawer?.setAttribute('aria-expanded', 'false');
-    btnMobileDrawer?.focus({ preventScroll: true });
+
+    const modalOrMenuActive =
+      isDialogOpen() ||
+      Boolean(falDialog?.open) ||
+      document.body.dataset.menuOpen === 'true' ||
+      isPhotoMode;
+    if (!skipFocus && !modalOrMenuActive) {
+      btnMobileDrawer?.focus({ preventScroll: true });
+    }
     syncHudViewportBounds();
+    updateHotspotPositions();
   }
 
   async function openMobileDrawer() {
-    if (!hudDrawer || !drawerScroller || !mobileDrawerMq.matches) return;
-    isOpeningDrawer = true;
+    if (!hudDrawer || !drawerScroller || !drawerSheet || !mobileDrawerMq.matches) return;
+    if (drawerPhase === 'opening' || drawerPhase === 'open') return;
+
+    const sessionId = ++drawerOpenSession;
+    window.clearTimeout(drawerSafetyTimer);
+    drawerPhase = 'opening';
+    document.body.dataset.drawerOpen = 'true';
+
+    const reducedMotion = isDrawerMotionReduced();
+    markDrawerAnimating(reducedMotion ? 0 : 420);
+
     if (!hudDrawer.hasAttribute('popover')) {
       hudDrawer.setAttribute('popover', 'manual');
       hudDrawer.setAttribute('role', 'dialog');
       hudDrawer.setAttribute('aria-label', 'منوی ابزارهای شیراز');
     }
-    hudDrawer.showPopover();
+
+    const needsInitialFallback = !CSS.supports('scroll-initial-target', 'nearest');
+    if (needsInitialFallback) {
+      hudDrawer.classList.add('is-pre-snap');
+    }
+    hudDrawer.classList.remove('is-entering');
+
+    if (!hudDrawer.matches(':popover-open')) {
+      hudDrawer.showPopover();
+    }
     setBackgroundInert(true);
     hudDrawer.setAttribute('aria-modal', 'true');
     btnMobileDrawer?.setAttribute('aria-expanded', 'true');
 
-    if (!CSS.supports('scroll-initial-target', 'nearest')) {
-      drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'instant' });
+    cachedSheetWidth = Math.max(1, drawerSheet.offsetWidth || Math.round(window.innerWidth * 0.84));
+    const closedScrollLeft = Math.max(
+      cachedSheetWidth,
+      drawerScroller.scrollWidth - drawerScroller.clientWidth
+    );
+
+    if (needsInitialFallback) {
+      drawerScroller.scrollTo({ left: closedScrollLeft, behavior: 'instant' });
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      if (sessionId !== drawerOpenSession || drawerPhase !== 'opening') {
+        hudDrawer.classList.remove('is-pre-snap');
+        return;
+      }
+      hudDrawer.classList.remove('is-pre-snap');
+    } else {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (sessionId !== drawerOpenSession || drawerPhase !== 'opening') return;
     }
-    drawerScroller.scrollTo({ left: 0, behavior: 'auto' });
-    window.setTimeout(() => {
-      isOpeningDrawer = false;
-    }, 350);
+
+    if (!reducedMotion) {
+      hudDrawer.classList.add('is-entering');
+    }
+    drawerScroller.scrollTo({ left: 0, behavior: reducedMotion ? 'instant' : 'auto' });
+
+    if (reducedMotion) {
+      drawerPhase = 'open';
+      markDrawerAnimating(0);
+      btnMobileDrawerClose?.focus({ preventScroll: true });
+      return;
+    }
+
+    drawerSafetyTimer = window.setTimeout(() => {
+      if (sessionId === drawerOpenSession && drawerPhase === 'opening') {
+        drawerPhase = 'open';
+        btnMobileDrawerClose?.focus({ preventScroll: true });
+      }
+    }, 440);
   }
 
-  function closeMobileDrawer() {
-    if (!hudDrawer || !drawerScroller || !hudDrawer.hasAttribute('aria-modal')) return;
-    drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: 'auto' });
+  function closeMobileDrawer({ instant = false } = {}) {
+    if (!hudDrawer || !drawerScroller || !drawerSheet) return;
+    if (drawerPhase === 'closed' || drawerPhase === 'closing') return;
+
+    drawerOpenSession += 1;
+    window.clearTimeout(drawerSafetyTimer);
+    drawerPhase = 'closing';
+    unlockDrawerSliderScroll();
+    hudDrawer.classList.remove('is-pre-snap', 'is-entering');
+
+    const reducedMotion = instant || isDrawerMotionReduced();
+    markDrawerAnimating(reducedMotion ? 0 : 380);
+
+    cachedSheetWidth = Math.max(1, cachedSheetWidth || drawerSheet.offsetWidth || 320);
+    const closedScrollLeft = Math.max(
+      cachedSheetWidth,
+      drawerScroller.scrollWidth - drawerScroller.clientWidth
+    );
+
+    if (reducedMotion || drawerScroller.scrollLeft >= closedScrollLeft - 4) {
+      onMobileDrawerClosed({ skipFocus: instant });
+      return;
+    }
+
+    drawerScroller.scrollTo({ left: closedScrollLeft, behavior: 'auto' });
+    drawerSafetyTimer = window.setTimeout(() => {
+      if (drawerPhase === 'closing' && drawerScroller.scrollLeft >= cachedSheetWidth - 6) {
+        onMobileDrawerClosed();
+      }
+    }, 520);
   }
 
   function syncMobileDrawerMode() {
@@ -1713,14 +1841,12 @@ export function createHudController({
       if (drawerTimeSlot && timePill && !drawerTimeSlot.contains(timePill)) {
         drawerTimeSlot.appendChild(timePill);
       }
+      if (drawerSheet && hudDrawer.matches(':popover-open')) {
+        cachedSheetWidth = Math.max(1, drawerSheet.offsetWidth);
+      }
     } else {
-      if (hudDrawer.hasAttribute('aria-modal')) {
-        if (hudDrawer.matches(':popover-open')) {
-          hudDrawer.hidePopover();
-        }
-        setBackgroundInert(false);
-        hudDrawer.removeAttribute('aria-modal');
-        btnMobileDrawer?.setAttribute('aria-expanded', 'false');
+      if (drawerPhase !== 'closed' || hudDrawer.hasAttribute('aria-modal') || hudDrawer.matches(':popover-open')) {
+        onMobileDrawerClosed({ skipFocus: true });
       }
       hudDrawer.removeAttribute('popover');
       hudDrawer.removeAttribute('role');
@@ -1738,10 +1864,14 @@ export function createHudController({
       (entries) => {
         const entry = entries.at(-1);
         if (!entry) return;
-        if (!isOpeningDrawer && entry.intersectionRatio < visibleThreshold) {
+        if (drawerPhase !== 'opening' && drawerPhase !== 'closed' && entry.intersectionRatio < visibleThreshold) {
           onMobileDrawerClosed();
-        } else if (entry.intersectionRatio >= 0.99 && hudDrawer.hasAttribute('aria-modal')) {
-          isOpeningDrawer = false;
+        } else if (
+          entry.intersectionRatio >= 0.99 &&
+          (drawerPhase === 'opening' || drawerPhase === 'open') &&
+          hudDrawer.hasAttribute('aria-modal')
+        ) {
+          drawerPhase = 'open';
           btnMobileDrawer?.setAttribute('aria-expanded', 'true');
         }
       },
@@ -1749,35 +1879,80 @@ export function createHudController({
     );
     drawerObserver.observe(drawerSheet);
 
+    drawerScroller.addEventListener('scrollend', () => {
+      if (drawerPhase === 'opening' && drawerScroller.scrollLeft <= 6) {
+        drawerPhase = 'open';
+        markDrawerAnimating(0);
+        btnMobileDrawerClose?.focus({ preventScroll: true });
+      } else if (
+        drawerPhase === 'closing' &&
+        cachedSheetWidth > 0 &&
+        drawerScroller.scrollLeft >= cachedSheetWidth - 6
+      ) {
+        onMobileDrawerClosed();
+      }
+    });
+
     if (!CSS.supports('animation-timeline: scroll()')) {
       drawerScroller.addEventListener(
         'scroll',
         () => {
-          const w = Math.max(1, drawerSheet.offsetWidth);
-          const ratio = Math.max(0, Math.min(1, 1 - drawerScroller.scrollLeft / w));
-          hudDrawer.style.setProperty('--drawer-backdrop', ratio.toFixed(3));
+          if (backdropRafId) return;
+          backdropRafId = requestAnimationFrame(() => {
+            backdropRafId = 0;
+            const w = Math.max(1, cachedSheetWidth || drawerSheet.offsetWidth || 320);
+            const ratioStr = Math.max(0, Math.min(1, 1 - drawerScroller.scrollLeft / w)).toFixed(2);
+            if (ratioStr !== lastBackdropStr) {
+              lastBackdropStr = ratioStr;
+              hudDrawer.style.setProperty('--drawer-backdrop', ratioStr);
+            }
+          });
         },
         { passive: true }
       );
     }
 
+    // Prevent horizontal drawer swipe while dragging #sun-slider inside the drawer
+    if (sunSlider) {
+      const lockSliderPan = () => {
+        if (mobileDrawerMq.matches && drawerPhase !== 'closed') {
+          drawerScroller.style.overflowX = 'hidden';
+        }
+      };
+      sunSlider.addEventListener('pointerdown', lockSliderPan, { passive: true });
+      sunSlider.addEventListener('touchstart', lockSliderPan, { passive: true });
+      sunSlider.addEventListener('pointerup', unlockDrawerSliderScroll, { passive: true });
+      sunSlider.addEventListener('pointercancel', unlockDrawerSliderScroll, { passive: true });
+      sunSlider.addEventListener('lostpointercapture', unlockDrawerSliderScroll);
+      sunSlider.addEventListener('touchend', unlockDrawerSliderScroll, { passive: true });
+      sunSlider.addEventListener('touchcancel', unlockDrawerSliderScroll, { passive: true });
+    }
+
     btnMobileDrawer?.addEventListener('click', openMobileDrawer);
-    btnMobileDrawerClose?.addEventListener('click', closeMobileDrawer);
+    btnMobileDrawerClose?.addEventListener('click', () => closeMobileDrawer());
     hudDrawer.addEventListener('click', (event) => {
       if (!drawerSheet.contains(event.target)) {
         closeMobileDrawer();
       }
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && hudDrawer.hasAttribute('aria-modal')) {
+      if (event.key === 'Escape' && drawerPhase !== 'closed') {
         closeMobileDrawer();
       }
     });
 
-    // Close drawer cleanly when activating mode/modal buttons inside it on mobile
-    ['btn-fal', 'btn-walk', 'btn-tour-mode', 'btn-auto-tour', 'btn-photo-mode', 'btn-main-menu'].forEach((id) => {
+    // Modals close the drawer immediately (no competing slide animation); scene tools slide out cleanly
+    ['btn-fal', 'btn-main-menu'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', () => {
-        if (mobileDrawerMq.matches && hudDrawer.hasAttribute('aria-modal')) {
+        if (mobileDrawerMq.matches && drawerPhase !== 'closed') {
+          closeMobileDrawer({ instant: true });
+        }
+      });
+    });
+
+    ['btn-walk', 'btn-tour-mode', 'btn-auto-tour', 'btn-photo-mode'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        if (mobileDrawerMq.matches && drawerPhase !== 'closed') {
           closeMobileDrawer();
         }
       });
