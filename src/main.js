@@ -71,18 +71,29 @@ async function initShirazExperience({
     0.5,
     600
   );
+  function updateCameraProjection() {
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    const aspect = w / h;
+    camera.aspect = aspect;
+    camera.fov = aspect < 0.8 ? Math.min(58, 45 + (0.8 - aspect) * 28) : 45;
+    camera.updateProjectionMatrix();
+  }
+  updateCameraProjection();
   camera.position.set(...OVERVIEW_VIEW.cameraPos);
 
   let graphicsQuality = initialQuality === 'balanced' ? 'balanced' : 'high';
   let customReducedMotion = false;
+  let isMobileViewport = window.innerWidth <= 720;
   document.body.dataset.quality = graphicsQuality;
   document.body.dataset.reducedMotion = 'false';
 
   function computePixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
     if (graphicsQuality === 'balanced') {
-      return Math.min(window.devicePixelRatio, 1.35);
+      return Math.min(dpr, isMobileViewport ? 1.1 : 1.35);
     }
-    return Math.min(window.devicePixelRatio, window.innerWidth <= 768 ? 2 : 2.5);
+    return Math.min(dpr, isMobileViewport ? 1.45 : 2.25);
   }
 
   const renderer = new THREE.WebGLRenderer({
@@ -103,7 +114,7 @@ async function initShirazExperience({
   try {
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = isMobileViewport ? 0.5 : 0.65;
     pmrem.dispose();
   } catch (err) {
     console.warn('PMREM environment skipped:', err);
@@ -143,7 +154,10 @@ async function initShirazExperience({
     roofTile: createTerracottaRoofTexture(),
     qajarBrick: createQajarMosaicBrickTexture(),
   });
-  applyMaxAnisotropy(textures, renderer.capabilities.getMaxAnisotropy());
+  const texAnisotropy = isMobileViewport
+    ? Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
+    : renderer.capabilities.getMaxAnisotropy();
+  applyMaxAnisotropy(textures, texAnisotropy);
 
   setProgress(58);
   await yieldToPaint();
@@ -572,8 +586,11 @@ async function initShirazExperience({
     });
   }
 
+  let menuRevealUntil = 0;
+
   function showMenuPanel(panelKey = 'home') {
     activeMenuPanel = panelKey;
+    mainMenuEl?.classList.toggle('is-subpanel', panelKey !== 'home');
     Object.entries(menuPanels).forEach(([k, el]) => {
       if (el) el.hidden = k !== panelKey;
     });
@@ -651,12 +668,25 @@ async function initShirazExperience({
   function openMainMenu(panelKey = 'home') {
     if (cameraController.isWalkMode()) {
       cameraController.setWalkMode(false);
-      hud.syncInteractionModeUI({ walk: false, tour: cameraController.isTourMode() });
     }
+    if (cameraController.isTourMode()) {
+      cameraController.setTourMode(false);
+    }
+    hud.syncInteractionModeUI({ walk: false, tour: false });
+    hud.closeInfoCard();
+
+    if (
+      camera.position.distanceTo(new THREE.Vector3(...OVERVIEW_VIEW.cameraPos)) > 16 ||
+      cameraController.controls.target.length() > 8
+    ) {
+      cameraController.flyToView(OVERVIEW_VIEW, { duration: 1.0 });
+    }
+
     document.body.dataset.menuOpen = 'true';
     cameraController.setMenuLocked(true);
     cameraController.controls.autoRotate = true;
-    cameraController.controls.autoRotateSpeed = 0.68;
+    cameraController.controls.autoRotateSpeed = isMobileViewport ? 0.52 : 0.68;
+    menuRevealUntil = isMobileViewport ? performance.now() + 340 : 0;
     if (panelKey === 'settings') {
       syncSettingsInputsFromState();
     }
@@ -689,6 +719,7 @@ async function initShirazExperience({
   });
   document.getElementById('btn-menu-exit')?.addEventListener('click', () => {
     stopLoop();
+    showMenuPanel('exit');
     try {
       audio?.setMode?.('off');
     } catch {
@@ -763,13 +794,29 @@ async function initShirazExperience({
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let pointerDownPos = { x: 0, y: 0 };
+  const activeCanvasPointers = new Set();
+  let wasMultiTouchGesture = false;
 
   canvas.addEventListener('pointerdown', (e) => {
+    activeCanvasPointers.add(e.pointerId);
+    if (activeCanvasPointers.size > 1) {
+      wasMultiTouchGesture = true;
+      return;
+    }
+    wasMultiTouchGesture = false;
     pointerDownPos = { x: e.clientX, y: e.clientY };
   });
 
+  canvas.addEventListener('pointercancel', (e) => {
+    activeCanvasPointers.delete(e.pointerId);
+    if (activeCanvasPointers.size === 0) wasMultiTouchGesture = false;
+  });
+
   canvas.addEventListener('pointerup', (e) => {
-    if (cameraController.isWalkMode()) return;
+    activeCanvasPointers.delete(e.pointerId);
+    const ignoreGesture = wasMultiTouchGesture || activeCanvasPointers.size > 0;
+    if (activeCanvasPointers.size === 0) wasMultiTouchGesture = false;
+    if (ignoreGesture || cameraController.isWalkMode()) return;
     const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moved > 6) return; // Ignore orbit drags
 
@@ -786,6 +833,13 @@ async function initShirazExperience({
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (
+      e.pointerType === 'touch' ||
+      document.body.dataset.menuOpen === 'true' ||
+      document.body.dataset.drawerOpen === 'true'
+    ) {
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -796,10 +850,13 @@ async function initShirazExperience({
 
   // 8. Responsive Resize Handling
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    isMobileViewport = window.innerWidth <= 720;
+    updateCameraProjection();
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(computePixelRatio());
+    if (!isPaused && document.body.dataset.introActive !== 'true') {
+      renderer.render(scene, camera);
+    }
   });
 
   // 9. Animation Loop with Efficient Background Pausing
@@ -814,6 +871,7 @@ async function initShirazExperience({
   let lastDrawerRenderAt = -1;
   let lastDrawerRenderHour = -99;
   let lastDrawerRenderSeason = '';
+  let lastMenuRenderAt = -1;
   let wasDrawerPaused = false;
 
   function renderLoop() {
@@ -823,13 +881,28 @@ async function initShirazExperience({
     const delta = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     const motionFactor = reducedMotionQuery.matches || customReducedMotion ? 0.12 : 1;
+    const introActive = document.body.dataset.introActive === 'true';
+    const menuOpen = document.body.dataset.menuOpen === 'true';
     const drawerAnimating = document.body.dataset.drawerAnimating === 'true';
     const drawerOpen = document.body.dataset.drawerOpen === 'true';
 
-    // Yield 100% of mobile GPU/main-thread frames during hamburger drawer open/close transitions
-    if (drawerAnimating) {
+    // Keep Intro Veil / Mobile Drawer open-close animations 100% free of WebGL GPU contention
+    if (introActive || drawerAnimating) {
       wasDrawerPaused = true;
       return;
+    }
+
+    // Lighten background 3D maquette while Main Menu sits over screen on mobile
+    if (menuOpen && isMobileViewport) {
+      if (performance.now() < menuRevealUntil) {
+        return;
+      }
+      const menuFrameInterval =
+        activeMenuPanel !== 'home' ? 0.18 : graphicsQuality === 'balanced' ? 0.032 : 0;
+      if (menuFrameInterval > 0 && elapsed - lastMenuRenderAt < menuFrameInterval) {
+        return;
+      }
+      lastMenuRenderAt = elapsed;
     }
 
     if (drawerOpen) {
@@ -867,25 +940,28 @@ async function initShirazExperience({
       }
     }
 
+    // Skip sub-pixel background living details while Main Menu covers screen on mobile
+    const lightweightMenuBg = menuOpen && isMobileViewport;
+
     // Animated Central River flow, floating wooden boats & waterfall spray
     if (riverWaterTex) {
       riverWaterTex.offset.x = (riverWaterTex.offset.x - delta * 0.28 * motionFactor) % 1;
     }
-    if (riverFloats) {
+    if (!lightweightMenuBg && riverFloats) {
       riverFloats.forEach((obj) => {
         obj.position.y =
           obj.userData.baseY + Math.sin(elapsed * 2.2 + obj.userData.phase) * 0.028 * motionFactor;
         obj.rotation.z = Math.sin(elapsed * 1.8 + obj.userData.phase) * 0.06 * motionFactor;
       });
     }
-    if (waterfallFoam) {
+    if (!lightweightMenuBg && waterfallFoam) {
       waterfallFoam.children.forEach((puff, idx) => {
         const s = 0.88 + Math.sin(elapsed * 5.2 + idx) * 0.18 * motionFactor;
         puff.scale.setScalar(s);
       });
     }
 
-    // Keep island & monuments grounded so 4K shadow map stays cached at 0ms/frame;
+    // Keep island & monuments grounded so shadow map stays cached at 0ms/frame;
     // animate floating shards, clouds, waterfall, blossoms, flames & crystals smoothly.
     floatingShards.forEach((shard) => {
       shard.position.y =
@@ -908,53 +984,55 @@ async function initShirazExperience({
     if (waterfall) {
       waterfall.material.opacity = 0.72 + Math.sin(elapsed * 5.0) * 0.1;
     }
-    if (fountainCrown) {
+    if (!lightweightMenuBg && fountainCrown) {
       fountainCrown.position.y = 1.68 + Math.sin(elapsed * 4.5) * 0.1 * motionFactor;
     }
 
     // Expanding concentric ripples on Shamsa Plaza, Zagros Spring & Garden Pools
-    for (let i = 0; i < allWaterRipples.length; i++) {
-      const ring = allWaterRipples[i];
-      const cycle = ((elapsed * 0.42 * motionFactor + (ring.userData.phase || 0)) % 1 + 1) % 1;
-      const scale = 0.52 + cycle * 0.78;
-      ring.scale.setScalar(scale);
-      ring.material.opacity = Math.sin(cycle * Math.PI) * (ring.userData.baseOpacity || 0.5);
-    }
-
-    // Persepolis ceremonial brazier flames flicker
-    animatedRefs.persepolisFlames.forEach((flame) => {
-      const f = 0.88 + Math.sin(elapsed * 9.5 + flame.userData.phase) * 0.16;
-      flame.scale.set(0.95, f, 0.95);
-    });
-
-    // Floating 3D pin crystals
-    animatedRefs.pins.forEach((pin, idx) => {
-      pin.group.position.y =
-        pin.group.userData.baseY + Math.sin(elapsed * 2.2 + idx) * 0.18 * motionFactor;
-      pin.crystal.rotation.y += 1.15 * delta * motionFactor;
-      const pulse = 1 + Math.sin(elapsed * 2.6 + idx) * 0.14 * motionFactor;
-      pin.ring.scale.set(pulse, pulse, 1);
-    });
-
-    // Nasir al-Mulk stained-glass light rays sweeping dynamically with Sun Hour
-    const hour = atmosphere.getHour();
-    const sunDayPhase = Math.max(0, Math.min(1, (hour - 6) / 12));
-    const dayVisibility = Math.max(0.18, 1 - atmosphere.getNightFactor() * 0.72);
-    animatedRefs.nasirRays.forEach((mesh) => {
-      mesh.material.opacity =
-        (mesh.userData.baseOpacity + Math.sin(elapsed * 1.8 + mesh.userData.phase) * 0.05) *
-        dayVisibility;
-      if (mesh.userData.isBeam) {
-        mesh.rotation.z = -0.25 - sunDayPhase * 0.65;
-      } else if (mesh.userData.isPool) {
-        mesh.position.x = mesh.userData.basePosX + (0.45 - sunDayPhase) * 1.1;
+    if (!lightweightMenuBg) {
+      for (let i = 0; i < allWaterRipples.length; i++) {
+        const ring = allWaterRipples[i];
+        const cycle = ((elapsed * 0.42 * motionFactor + (ring.userData.phase || 0)) % 1 + 1) % 1;
+        const scale = 0.52 + cycle * 0.78;
+        ring.scale.setScalar(scale);
+        ring.material.opacity = Math.sin(cycle * Math.PI) * (ring.userData.baseOpacity || 0.5);
       }
-    });
 
-    // Eram Garden fountain pulse
-    if (animatedRefs.eramFountain) {
-      const fScale = 0.88 + Math.sin(elapsed * 4.5) * 0.14;
-      animatedRefs.eramFountain.scale.set(1, fScale, 1);
+      // Persepolis ceremonial brazier flames flicker
+      animatedRefs.persepolisFlames.forEach((flame) => {
+        const f = 0.88 + Math.sin(elapsed * 9.5 + flame.userData.phase) * 0.16;
+        flame.scale.set(0.95, f, 0.95);
+      });
+
+      // Floating 3D pin crystals
+      animatedRefs.pins.forEach((pin, idx) => {
+        pin.group.position.y =
+          pin.group.userData.baseY + Math.sin(elapsed * 2.2 + idx) * 0.18 * motionFactor;
+        pin.crystal.rotation.y += 1.15 * delta * motionFactor;
+        const pulse = 1 + Math.sin(elapsed * 2.6 + idx) * 0.14 * motionFactor;
+        pin.ring.scale.set(pulse, pulse, 1);
+      });
+
+      // Nasir al-Mulk stained-glass light rays sweeping dynamically with Sun Hour
+      const hour = atmosphere.getHour();
+      const sunDayPhase = Math.max(0, Math.min(1, (hour - 6) / 12));
+      const dayVisibility = Math.max(0.18, 1 - atmosphere.getNightFactor() * 0.72);
+      animatedRefs.nasirRays.forEach((mesh) => {
+        mesh.material.opacity =
+          (mesh.userData.baseOpacity + Math.sin(elapsed * 1.8 + mesh.userData.phase) * 0.05) *
+          dayVisibility;
+        if (mesh.userData.isBeam) {
+          mesh.rotation.z = -0.25 - sunDayPhase * 0.65;
+        } else if (mesh.userData.isPool) {
+          mesh.position.x = mesh.userData.basePosX + (0.45 - sunDayPhase) * 1.1;
+        }
+      });
+
+      // Eram Garden fountain pulse
+      if (animatedRefs.eramFountain) {
+        const fScale = 0.88 + Math.sin(elapsed * 4.5) * 0.14;
+        animatedRefs.eramFountain.scale.set(1, fScale, 1);
+      }
     }
 
     if (
@@ -989,7 +1067,9 @@ async function initShirazExperience({
     }
 
     atmosphere.update(elapsed, delta * motionFactor);
-    livingWorld.update(elapsed, delta * motionFactor, atmosphere.getNightFactor(), atmosphere.getSeason());
+    if (!lightweightMenuBg) {
+      livingWorld.update(elapsed, delta * motionFactor, atmosphere.getNightFactor(), atmosphere.getSeason());
+    }
     weatherAndFest.update(delta * motionFactor, elapsed);
     cameraController.update(delta);
     const telemetry = cameraController.getCameraTelemetry();
@@ -1054,20 +1134,18 @@ async function initShirazExperience({
     else startLoop();
   });
 
-  // Pre-compile WebGL shaders & shadows while Intro Veil covers screen so Main Menu opens lag-free
+  // Pre-compile WebGL shaders & shadows while Intro Veil covers screen, then hand off cleanly to Main Menu
   setProgress(96);
   await yieldToPaint();
   renderer.render(scene, camera);
 
   setProgress(100);
-  startLoop();
-  await yieldToPaint();
-
-  // Reveal Main Menu cleanly only after WebGL Frame 1 is warm, then fade out Intro Veil
-  delete document.body.dataset.introActive;
+  introVeil?.classList.add('is-hidden');
   window.setTimeout(() => {
-    introVeil?.classList.add('is-hidden');
-  }, 160);
+    menuRevealUntil = isMobileViewport ? performance.now() + 340 : 0;
+    delete document.body.dataset.introActive;
+    startLoop();
+  }, 140);
 }
 
 // Pre-Launch Hardware & Mobile Advisory Gate before heavy WebGL initialization

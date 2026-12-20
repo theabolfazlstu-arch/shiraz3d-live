@@ -52,7 +52,8 @@ export function createAtmosphereSystem(scene, textures, nightGlowTargets, nightS
   const sunLight = new THREE.DirectionalLight(0xfff1db, 2.35);
   sunLight.position.set(34, 30, 24);
   sunLight.castShadow = true;
-  const shadowRes = window.innerWidth <= 720 ? 2048 : 4096;
+  const isMobileShadow = window.innerWidth <= 720;
+  const shadowRes = isMobileShadow ? 1024 : 4096;
   sunLight.shadow.mapSize.set(shadowRes, shadowRes);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 130;
@@ -63,7 +64,7 @@ export function createAtmosphereSystem(scene, textures, nightGlowTargets, nightS
   sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.bias = -0.00025;
   sunLight.shadow.normalBias = 0.02;
-  sunLight.shadow.radius = 2.4;
+  sunLight.shadow.radius = isMobileShadow ? 2.0 : 2.4;
   scene.add(sunLight);
 
   const rimLight = new THREE.DirectionalLight(0xa3ccd6, 0.45);

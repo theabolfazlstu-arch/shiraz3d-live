@@ -215,6 +215,7 @@ export function createHudController({
       <span class="hotspot-pin__label">${title}</span>
     `;
 
+    let suppressPinClick = false;
     const triggerPin = () => {
       const now = performance.now();
       if (now - lastPinTriggerAt < 260) return;
@@ -231,6 +232,7 @@ export function createHudController({
     btn.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.stopPropagation();
+      suppressPinClick = false;
       hoveredPinId = id;
       pressedPin = { id, x: e.clientX, y: e.clientY };
       try {
@@ -251,6 +253,7 @@ export function createHudController({
       } catch {
         /* Ignore pointer release errors */
       }
+      suppressPinClick = true;
       if (match && dist <= 18) {
         triggerPin();
       }
@@ -260,7 +263,12 @@ export function createHudController({
     });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      // Handle keyboard activation (Enter/Space) and fallback taps without double-firing
+      // Ignore synthetic click after pointer drag, while keeping keyboard/a11y activation
+      if (suppressPinClick && e.detail > 0) {
+        suppressPinClick = false;
+        return;
+      }
+      suppressPinClick = false;
       triggerPin();
       if (e.detail > 0) btn.blur();
     });
@@ -517,7 +525,9 @@ export function createHudController({
     }
     if (cardPhotoThumbs) {
       Array.from(cardPhotoThumbs.children).forEach((btn, i) => {
-        btn.setAttribute('aria-selected', String(i === activePhotoIdx));
+        const selected = i === activePhotoIdx;
+        btn.setAttribute('aria-selected', String(selected));
+        btn.tabIndex = selected ? 0 : -1;
       });
     }
   }
@@ -527,6 +537,20 @@ export function createHudController({
   }
   if (btnPhotoNext) {
     btnPhotoNext.addEventListener('click', () => renderGalleryPhoto(activePhotoIdx + 1));
+  }
+  if (cardPhotoThumbs) {
+    cardPhotoThumbs.addEventListener('keydown', (e) => {
+      if (activePhotos.length <= 1) return;
+      let nextIdx = null;
+      if (e.key === 'ArrowLeft') nextIdx = (activePhotoIdx + 1) % activePhotos.length;
+      else if (e.key === 'ArrowRight') nextIdx = (activePhotoIdx - 1 + activePhotos.length) % activePhotos.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = activePhotos.length - 1;
+      if (nextIdx === null) return;
+      e.preventDefault();
+      renderGalleryPhoto(nextIdx);
+      cardPhotoThumbs.children[nextIdx]?.focus?.({ preventScroll: true });
+    });
   }
 
   function openInfoCard(landmark) {

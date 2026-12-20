@@ -508,7 +508,9 @@ export function createCameraController(camera, domElement, tourScrollContainer, 
     const lookSmooth = 1 - Math.exp(-13.5 * dt);
 
     if (isMenuLocked) {
-      controls.update();
+      if (!activeFlight) {
+        controls.update();
+      }
       return;
     }
 

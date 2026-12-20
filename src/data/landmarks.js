@@ -53,8 +53,8 @@ export const LANDMARKS = [
     caption: 'کاخ سنگی تخت جمشید (پارسه) با ستون‌ها و نقش‌برجسته‌های هخامنشی',
     photos: [
       { src: './assets/landmarks/persepolis.jpg', caption: 'نمای عمومی کاخ‌های سنگی تخت جمشید (پارسه)' },
-      { src: './assets/landmarks/persepolis-2.jpg', caption: 'ستون‌ها و بقایای تالار آپادانا در تخت جمشید' },
-      { src: './assets/landmarks/persepolis-3.jpg', caption: 'دروازه ملل و سرستون‌های سنگی هخامنشی' },
+      { src: './assets/landmarks/persepolis-2.jpg', caption: 'سنگ‌نگاره‌های پله‌های کاخ آپادانا و سربازان هخامنشی در تخت جمشید' },
+      { src: './assets/landmarks/persepolis-3.jpg', caption: 'بقایای کاخ تچر (کاخ اختصاصی داریوش بزرگ) در تخت جمشید' },
     ],
     svgArtwork: `
       <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">

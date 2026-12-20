@@ -797,12 +797,30 @@ body[data-atmosphere="night"] .icon-sun {
 /* Fal-e Hafez Modal Dialog */
 dialog.fal-dialog {
   inline-size: min(32rem, calc(100vw - 2rem));
+  max-block-size: min(90dvh, 46rem);
   padding: 0;
   border-radius: var(--radius-card);
   border: 1px solid var(--hud-border);
-  background: linear-gradient(155deg, rgba(14, 28, 56, 0.94), rgba(29, 24, 52, 0.92));
+  background: linear-gradient(155deg, rgba(14, 28, 56, 0.96), rgba(29, 24, 52, 0.95));
   color: var(--hud-text);
-  box-shadow: 0 32px 80px rgba(4, 10, 26, 0.7);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(240, 196, 93, 0.45) transparent;
+  box-shadow: 0 24px 64px rgba(4, 10, 26, 0.68);
+}
+
+dialog.fal-dialog::-webkit-scrollbar {
+  width: 6px;
+}
+
+dialog.fal-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+dialog.fal-dialog::-webkit-scrollbar-thumb {
+  background: rgba(240, 196, 93, 0.42);
+  border-radius: 999px;
 }
 
 dialog.fal-dialog:not([open]) {
@@ -1124,7 +1142,6 @@ dialog.info-card {
   box-shadow: 0 24px 64px rgba(4, 10, 26, 0.52);
   overflow-y: auto;
   overscroll-behavior: contain;
-  will-change: transform, opacity;
   scrollbar-width: thin;
   scrollbar-color: rgba(240, 196, 93, 0.45) transparent;
   z-index: 60;
@@ -2172,12 +2189,46 @@ dialog.info-card:not([open]) {
     white-space: nowrap;
   }
 
+  dialog.fal-dialog::backdrop {
+    backdrop-filter: none;
+    background: rgba(6, 12, 26, 0.78);
+  }
+
+  .fal-dialog__chrome {
+    padding: 0.95rem 0.9rem;
+    gap: 0.6rem;
+  }
+
+  .fal-dialog__title {
+    font-size: 1.38rem;
+    line-height: 1.5;
+  }
+
+  .fal-book-page {
+    padding: 0.7rem 0.78rem;
+    gap: 0.48rem;
+  }
+
+  .fal-dialog__couplet {
+    padding: 0.52rem 0.65rem;
+    font-size: 1.12rem;
+    line-height: 1.82;
+  }
+
+  .fal-dialog__interp {
+    font-size: 0.82rem;
+    line-height: 1.64;
+  }
+
   dialog.info-card {
     inset-block-start: 4.3rem;
     inset-block-end: auto;
     inset-inline: 0.65rem;
     inline-size: auto;
     max-block-size: calc(100dvh - 14.5rem);
+    backdrop-filter: none;
+    background: rgba(11, 24, 54, 0.95);
+    box-shadow: 0 14px 36px rgba(4, 10, 26, 0.56);
   }
 
   .card-nav-btn {
@@ -2186,13 +2237,13 @@ dialog.info-card:not([open]) {
   }
 
   .info-card__chrome {
-    padding: 0.9rem;
-    gap: 0.65rem;
+    padding: 0.82rem;
+    gap: 0.58rem;
   }
 
   .info-card__artwork,
   .info-card__photo {
-    aspect-ratio: 16 / 7;
+    aspect-ratio: 16 / 6.6;
   }
 
   .landmark-carousel {
@@ -2202,25 +2253,47 @@ dialog.info-card:not([open]) {
   }
 
   .carousel-tools {
-    gap: 0.3rem;
-    padding: 0.22rem 0.45rem;
-    border-radius: 1rem;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    scrollbar-width: none;
-  }
-
-  .carousel-tools::-webkit-scrollbar {
-    display: none;
+    gap: 0.28rem 0.36rem;
+    padding: 0.28rem 0.48rem;
+    border-radius: 0.95rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    overflow: visible;
   }
 
   .carousel-filters {
+    order: 3;
+    inline-size: 100%;
+    display: flex;
     flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .carousel-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .carousel-search-wrap {
+    flex: 1 1 auto;
+    justify-content: flex-end;
   }
 
   .carousel-search {
-    inline-size: 6.4rem;
+    inline-size: 100%;
+    max-inline-size: 9rem;
+  }
+
+  .carousel-search:focus-visible {
+    inline-size: 100%;
+    max-inline-size: 10.5rem;
   }
 
   .carousel-controls {
@@ -2650,9 +2723,11 @@ body[data-intro-active="true"] .menu-btn {
 
 @media (prefers-reduced-motion: no-preference) and (max-width: 720px) {
   .prelaunch-gate__card {
-    animation:
-      panelFadeIn 0.5s ease-out both,
-      prelaunchCardFloat 6.8s ease-in-out 0.55s infinite;
+    animation: panelFadeIn 0.35s ease-out both;
+  }
+  .prelaunch-mote,
+  .prelaunch-orb {
+    animation: none;
   }
 }
 
@@ -2855,13 +2930,32 @@ body[data-photo-mode="true"] .hotspot-layer {
   0%, 100% {
     translate: 0 0;
     scale: 1;
-    text-shadow: 0 0 14px rgba(240, 196, 93, 0.45);
   }
   50% {
     translate: 0 -4px;
-    scale: 1.1;
-    text-shadow: 0 0 26px rgba(240, 196, 93, 0.85), 0 0 40px rgba(46, 196, 182, 0.45);
+    scale: 1.08;
   }
+}
+
+/* Pause background CSS animations when hidden gates/menus are closed */
+.prelaunch-gate.is-hidden *,
+.main-menu.is-hidden *,
+.intro-veil.is-hidden *,
+body[data-reduced-motion="true"] .menu-orb,
+body[data-reduced-motion="true"] .menu-shamsa-3d__ring,
+body[data-reduced-motion="true"] .menu-shamsa-3d__core {
+  animation: none !important;
+}
+
+body[data-quality="balanced"] .main-menu__card,
+body[data-quality="balanced"] dialog.info-card,
+body[data-quality="balanced"] dialog.fal-dialog::backdrop {
+  backdrop-filter: none;
+}
+
+body[data-quality="balanced"] .main-menu__card,
+body[data-quality="balanced"] dialog.info-card {
+  background: rgba(11, 24, 52, 0.94);
 }
 
 @keyframes panelFadeIn {
@@ -2989,6 +3083,7 @@ body[data-photo-mode="true"] .hotspot-layer {
   line-height: 1;
   translate: 0 0;
   scale: 1;
+  text-shadow: 0 0 16px rgba(240, 196, 93, 0.5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -3362,45 +3457,63 @@ body[data-photo-mode="true"] .hotspot-layer {
     padding: 1.02rem 0.9rem;
     border-radius: 22px;
     gap: 0.56rem;
-    transform: perspective(950px) rotateX(1.2deg);
+    transform-style: flat;
+    transform: none;
+    will-change: auto;
   }
 
   .prelaunch-emblem-3d {
     inline-size: 3.1rem;
     block-size: 3.1rem;
-    transform: translateZ(24px);
+    transform-style: flat;
+    transform: none;
   }
 
   .prelaunch-gate__title {
     font-size: 1.65rem;
     line-height: 1.65;
-    transform: translateZ(18px);
+    transform: none;
   }
 
   .prelaunch-gate__lead {
     font-size: 0.81rem;
     line-height: 1.68;
-    transform: translateZ(10px);
+    transform: none;
   }
 
   .prelaunch-gate__tips {
     font-size: 0.72rem;
     padding: 0.38rem 0.65rem;
-    transform: translateZ(8px);
+    transform: none;
   }
 
   .prelaunch-gate__actions {
-    transform: translateZ(16px);
+    transform-style: flat;
+    transform: none;
   }
 
   .main-menu {
     padding: 0.7rem;
     perspective: none;
+    background: radial-gradient(circle at 50% 44%, rgba(16, 36, 68, 0.14) 0%, rgba(5, 11, 26, 0.62) 100%);
   }
 
+  /* Zero blur(36px) & zero backdrop-filter blur on mobile so background 3D maquette rotates smoothly */
   .menu-orb {
-    filter: blur(36px);
-    opacity: 0.22;
+    filter: none;
+    animation: none !important;
+    opacity: 0.24;
+  }
+
+  .prelaunch-btn::after,
+  .intro-veil__card {
+    backdrop-filter: none;
+  }
+
+  .main-menu.is-subpanel .menu-orb,
+  .main-menu.is-subpanel .menu-shamsa-3d__ring,
+  .main-menu.is-subpanel .menu-shamsa-3d__core {
+    animation: none !important;
   }
 
   .main-menu__card {
@@ -3408,19 +3521,41 @@ body[data-photo-mode="true"] .hotspot-layer {
     max-block-size: calc(100dvh - 1.4rem);
     padding: 1rem 0.88rem;
     border-radius: 22px;
-    backdrop-filter: blur(9px);
-    transform: none !important;
+    background: linear-gradient(155deg, rgba(10, 24, 52, 0.86), rgba(18, 17, 42, 0.84));
+    backdrop-filter: none;
+    box-shadow: 0 18px 42px rgba(3, 8, 24, 0.56);
+    transform-style: flat;
+    transform: none;
+    will-change: auto;
+    animation: panelFadeIn 0.36s ease-out both;
   }
 
   .main-menu__panel {
     gap: 0.56rem;
   }
 
+  .main-menu__card::before,
+  .main-menu__sheen,
+  .main-menu__panel,
+  .menu-shamsa-3d {
+    transform-style: flat;
+    transform: none;
+  }
+
+  body[data-quality="balanced"] .main-menu__card,
+  body[data-quality="balanced"] dialog.info-card {
+    backdrop-filter: none;
+    background: rgba(11, 24, 52, 0.94);
+  }
+
+  .main-menu.is-hidden .main-menu__card {
+    transform: scale(0.95);
+  }
+
   .menu-shamsa-3d {
     inline-size: 3.1rem;
     block-size: 3.1rem;
     margin-block-end: 0;
-    transform: none;
   }
 
   .menu-shamsa-3d__ring--inner {
